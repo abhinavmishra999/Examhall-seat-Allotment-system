@@ -1,0 +1,2411 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ExamSeat Pro — SQL Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet"/>
+<style>
+/* ===== DESIGN TOKENS ===== */
+:root {
+  --bg:#f4f2ee;--bg2:#ede9e3;--bg3:#e5e0d8;--card:#faf9f7;--sidebar:#12110f;
+  --ink:#12110f;--ink2:#5c5650;--ink3:#9a9490;--inv:#faf9f7;
+  --border:rgba(18,17,15,0.1);--border2:rgba(18,17,15,0.16);--border3:rgba(18,17,15,0.24);
+  --accent:#c85a1e;--accent-bg:rgba(200,90,30,0.08);--accent-dark:#9e3f0e;
+  --blue:#1a5fbf;--blue-bg:rgba(26,95,191,0.08);
+  --green:#1a7a45;--green-bg:rgba(26,122,69,0.08);
+  --yellow:#9a6b00;--yellow-bg:rgba(154,107,0,0.08);
+  --red:#b82020;--red-bg:rgba(184,32,32,0.08);
+  --sidebar-w:220px;--topbar-h:58px;
+  --r-sm:5px;--r-md:9px;--r-lg:14px;--r-xl:20px;
+  --sh-sm:0 1px 4px rgba(18,17,15,0.06);--sh-md:0 4px 16px rgba(18,17,15,0.09);--sh-lg:0 12px 40px rgba(18,17,15,0.12);
+  --font:'DM Sans',sans-serif;--display:'Syne',sans-serif;--mono:'DM Mono',monospace;
+  --ease:0.18s ease;--ease-md:0.28s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme="dark"]{
+  --bg:#111009;--bg2:#181610;--bg3:#201e17;--card:#161410;--sidebar:#0c0b08;
+  --ink:#f0ece4;--ink2:#a09a90;--ink3:#5c5850;--inv:#12110f;
+  --border:rgba(240,236,228,0.07);--border2:rgba(240,236,228,0.11);--border3:rgba(240,236,228,0.18);
+  --accent:#e0723a;--accent-bg:rgba(224,114,58,0.12);--accent-dark:#f09060;
+  --blue:#4d8eff;--blue-bg:rgba(77,142,255,0.12);
+  --green:#3dc472;--green-bg:rgba(61,196,114,0.12);
+  --yellow:#e0a830;--yellow-bg:rgba(224,168,48,0.12);
+  --red:#f05050;--red-bg:rgba(240,80,80,0.12);
+  --sh-sm:0 1px 4px rgba(0,0,0,0.3);--sh-md:0 4px 16px rgba(0,0,0,0.4);--sh-lg:0 12px 40px rgba(0,0,0,0.5);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+body{font-family:var(--font);font-size:14.5px;color:var(--ink);background:var(--bg);min-height:100vh;overflow-x:hidden}
+button{font-family:var(--font);cursor:pointer;border:none;background:none}
+input,select,textarea{font-family:var(--font)}
+a{text-decoration:none;color:inherit}
+ul{list-style:none}
+table{border-collapse:collapse;width:100%}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border3);border-radius:99px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes scaleIn{from{opacity:0;transform:scale(0.96)}to{opacity:1;transform:scale(1)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.45}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes slideRight{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:translateX(0)}}
+.anim-up{animation:fadeUp 0.4s cubic-bezier(0.4,0,0.2,1) both}
+.anim-scale{animation:scaleIn 0.3s ease both}
+.d1{animation-delay:.05s}.d2{animation-delay:.1s}.d3{animation-delay:.15s}.d4{animation-delay:.2s}.d5{animation-delay:.25s}.d6{animation-delay:.3s}
+
+/* ===== DB LOADING SCREEN ===== */
+#db-boot{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.25rem}
+#db-boot.hidden{display:none}
+.boot-spinner{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite}
+.boot-title{font-family:var(--display);font-size:1.1rem;font-weight:700;color:var(--ink)}
+.boot-sub{font-size:12.5px;color:var(--ink3);font-weight:300}
+.boot-brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-size:19px;font-weight:800;letter-spacing:-0.5px;margin-bottom:.5rem}
+.boot-brand-mark{width:32px;height:32px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center}
+.boot-brand-mark svg{width:17px;height:17px;fill:#fff}
+
+/* ===== PAGES ===== */
+.page{display:none}
+.page.active{display:flex}
+#landing{flex-direction:column;min-height:100vh;background:var(--bg)}
+#auth-page{min-height:100vh;align-items:center;justify-content:center;padding:2rem;background:var(--bg2)}
+#app{flex-direction:column;min-height:100vh}
+
+/* ===== LANDING ===== */
+.land-nav{position:sticky;top:0;z-index:100;height:var(--topbar-h);display:flex;align-items:center;justify-content:space-between;padding:0 2rem;background:rgba(244,242,238,0.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+[data-theme="dark"] .land-nav{background:rgba(17,16,9,0.88)}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:-.3px;color:var(--ink)}
+.brand-mark{width:30px;height:30px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.brand-mark svg{width:16px;height:16px;fill:#fff}
+.land-nav-right{display:flex;align-items:center;gap:6px}
+.nav-ghost{padding:7px 14px;border-radius:var(--r-sm);font-size:13.5px;color:var(--ink2);transition:color var(--ease),background var(--ease)}
+.nav-ghost:hover{color:var(--ink);background:var(--bg3)}
+.nav-solid{padding:8px 18px;background:var(--ink);color:var(--inv);border-radius:var(--r-sm);font-size:13.5px;font-weight:500;transition:opacity var(--ease),transform var(--ease)}
+.nav-solid:hover{opacity:.82;transform:translateY(-1px)}
+.hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:5rem 2rem 3rem;max-width:820px;margin:0 auto;width:100%}
+.hero-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 14px;background:var(--accent-bg);border:1px solid rgba(200,90,30,.2);border-radius:99px;font-size:11.5px;font-weight:500;color:var(--accent);letter-spacing:.4px;margin-bottom:1.75rem}
+.chip-dot{width:5px;height:5px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite}
+.hero h1{font-family:var(--display);font-size:clamp(2.2rem,5.5vw,4rem);font-weight:800;line-height:1.1;letter-spacing:-2px;color:var(--ink);margin-bottom:1.25rem}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{font-size:1.05rem;color:var(--ink2);line-height:1.75;max-width:520px;margin-bottom:2.5rem;font-weight:300}
+.hero-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn-hero-primary{padding:12px 26px;background:var(--ink);color:var(--inv);border-radius:var(--r-md);font-size:14.5px;font-weight:500;transition:transform var(--ease),box-shadow var(--ease)}
+.btn-hero-primary:hover{transform:translateY(-2px);box-shadow:var(--sh-md)}
+.btn-hero-secondary{padding:12px 26px;background:var(--card);color:var(--ink);border:1px solid var(--border2);border-radius:var(--r-md);font-size:14.5px;font-weight:500;transition:background var(--ease),transform var(--ease)}
+.btn-hero-secondary:hover{background:var(--bg3);transform:translateY(-1px)}
+.features{padding:5rem 2rem;max-width:1100px;margin:0 auto;width:100%}
+.features-label{font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:.7rem}
+.features-title{font-family:var(--display);font-size:clamp(1.6rem,3vw,2.2rem);font-weight:700;letter-spacing:-.8px;color:var(--ink);margin-bottom:.8rem}
+.features-sub{font-size:14.5px;color:var(--ink2);max-width:460px;line-height:1.7;font-weight:300;margin-bottom:2.5rem}
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.25rem}
+.feat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:1.4rem;transition:transform var(--ease),box-shadow var(--ease),border-color var(--ease)}
+.feat-card:hover{transform:translateY(-3px);box-shadow:var(--sh-md);border-color:var(--border2)}
+.feat-icon{width:36px;height:36px;border-radius:var(--r-sm);background:var(--bg2);display:flex;align-items:center;justify-content:center;margin-bottom:.9rem;color:var(--ink2)}
+.feat-icon svg{width:18px;height:18px}
+.feat-card h3{font-family:var(--display);font-size:14px;font-weight:600;margin-bottom:5px;letter-spacing:-.2px}
+.feat-card p{font-size:13px;color:var(--ink2);line-height:1.65;font-weight:300}
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .55s cubic-bezier(.4,0,.2,1),transform .55s cubic-bezier(.4,0,.2,1)}
+.reveal.shown{opacity:1;transform:none}
+
+/* ===== AUTH ===== */
+.auth-box{background:var(--card);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--sh-lg);display:grid;grid-template-columns:1fr 1fr;max-width:860px;width:100%;min-height:520px;overflow:hidden;animation:scaleIn .3s ease}
+@media(max-width:640px){.auth-box{grid-template-columns:1fr}.auth-visual{display:none!important}}
+.auth-visual{background:var(--sidebar);padding:2.5rem;display:flex;flex-direction:column;justify-content:space-between}
+.auth-visual-brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-size:16px;font-weight:700;color:#fff;margin-bottom:.3rem}
+.auth-visual-brand .brand-mark{background:rgba(200,90,30,.8)}
+.auth-tagline{font-size:12.5px;color:rgba(255,255,255,.4);font-weight:300;line-height:1.6}
+.auth-visual-content h2{font-family:var(--display);font-size:1.7rem;font-weight:700;letter-spacing:-.8px;line-height:1.3;color:#fff;margin-bottom:.75rem}
+.auth-visual-content p{font-size:13px;color:rgba(255,255,255,.45);line-height:1.7;font-weight:300}
+.auth-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:1.5rem}
+.auth-stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:var(--r-md);padding:11px 13px}
+.auth-stat-num{font-family:var(--display);font-size:1.35rem;font-weight:700;color:#fff;letter-spacing:-.5px}
+.auth-stat-label{font-size:11px;color:rgba(255,255,255,.4);margin-top:1px;font-weight:300}
+.auth-form-wrap{padding:2.5rem;display:flex;flex-direction:column;justify-content:center;overflow-y:auto}
+.role-toggle{display:flex;gap:4px;background:var(--bg2);border-radius:var(--r-sm);padding:3px;margin-bottom:1.6rem}
+.role-tab{flex:1;padding:8px;border-radius:4px;font-size:13px;font-weight:500;color:var(--ink3);transition:all var(--ease)}
+.role-tab.on{background:var(--card);color:var(--ink);box-shadow:var(--sh-sm)}
+.auth-form h3{font-family:var(--display);font-size:1.15rem;font-weight:700;letter-spacing:-.4px;margin-bottom:1.35rem}
+.fgrp{margin-bottom:.9rem}
+.flabel{font-size:12px;font-weight:500;color:var(--ink2);display:block;margin-bottom:4px}
+.finput{width:100%;padding:9.5px 12px;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r-sm);font-size:13.5px;color:var(--ink);transition:border-color var(--ease),box-shadow var(--ease)}
+.finput:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.finput.err{border-color:var(--red)}
+.ferr{font-size:11px;color:var(--red);margin-top:3px;display:none}
+.ferr.show{display:block}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-auth{width:100%;padding:11px;background:var(--ink);color:var(--inv);border-radius:var(--r-md);font-size:14px;font-weight:500;transition:opacity var(--ease),transform var(--ease);margin-top:.5rem}
+.btn-auth:hover{opacity:.84;transform:translateY(-1px)}
+.btn-auth:disabled{opacity:.5;transform:none;cursor:not-allowed}
+.auth-switch{text-align:center;font-size:12.5px;color:var(--ink2);margin-top:.6rem}
+.auth-switch a{color:var(--accent);cursor:pointer;font-weight:500}
+.auth-hint{background:var(--blue-bg);border-radius:var(--r-sm);padding:9px 12px;font-size:12px;color:var(--blue);margin-bottom:.9rem;line-height:1.55}
+
+/* ===== APP SHELL ===== */
+.app-topbar{position:sticky;top:0;z-index:100;height:var(--topbar-h);background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1.25rem;gap:1rem;box-shadow:var(--sh-sm)}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.menu-btn{width:34px;height:34px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;color:var(--ink2);transition:background var(--ease),color var(--ease)}
+.menu-btn:hover{background:var(--bg2);color:var(--ink)}
+.topbar-title{font-family:var(--display);font-size:14px;font-weight:600;letter-spacing:-.2px;color:var(--ink)}
+.topbar-search{flex:1;max-width:340px;position:relative}
+.topbar-search input{width:100%;padding:7.5px 11px 7.5px 33px;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r-md);font-size:13px;color:var(--ink);transition:all var(--ease)}
+.topbar-search input:focus{outline:none;border-color:var(--border2)}
+.search-ic{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--ink3);pointer-events:none}
+.topbar-right{display:flex;align-items:center;gap:6px}
+.icon-btn{width:34px;height:34px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;color:var(--ink2);transition:background var(--ease),color var(--ease);position:relative}
+.icon-btn:hover{background:var(--bg2);color:var(--ink)}
+.notif-dot{position:absolute;top:7px;right:7px;width:6px;height:6px;background:var(--red);border-radius:50%;border:1.5px solid var(--card)}
+.avatar{width:30px;height:30px;background:var(--ink);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--inv);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--display);transition:opacity var(--ease)}
+.avatar:hover{opacity:.75}
+
+.app-body{display:flex;flex:1}
+.sidebar{width:var(--sidebar-w);background:var(--sidebar);min-height:calc(100vh - var(--topbar-h));position:sticky;top:var(--topbar-h);flex-shrink:0;overflow-y:auto;overflow-x:hidden;transition:width var(--ease-md)}
+.sidebar.closed{width:50px}
+.sb-sec{padding:8px 6px}
+.sb-sec+.sb-sec{border-top:1px solid rgba(255,255,255,.04)}
+.sb-label{font-size:9.5px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.28);padding:0 6px;margin-bottom:3px;white-space:nowrap;overflow:hidden;font-family:var(--display)}
+.sb-item{display:flex;align-items:center;gap:9px;padding:8px 7px;border-radius:var(--r-sm);color:rgba(255,255,255,.5);font-size:13px;font-weight:400;cursor:pointer;transition:background var(--ease),color var(--ease);white-space:nowrap;overflow:hidden;position:relative}
+.sb-item:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.88)}
+.sb-item.on{background:rgba(200,90,30,.18);color:#fff}
+.sb-item.on::before{content:'';position:absolute;left:0;top:20%;bottom:20%;width:2.5px;background:var(--accent);border-radius:99px}
+.sb-ic{width:16px;height:16px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.sb-ic svg{width:14px;height:14px}
+.sb-text{overflow:hidden;text-overflow:ellipsis;font-family:var(--font)}
+.sb-badge{margin-left:auto;background:var(--accent);color:#fff;font-size:9.5px;font-weight:600;padding:2px 5px;border-radius:99px;flex-shrink:0;font-family:var(--display)}
+.app-main{flex:1;padding:1.25rem;overflow:hidden;min-width:0}
+.section-page{display:none;animation:fadeUp .3s ease}
+.section-page.on{display:block}
+
+/* ===== COMPONENTS ===== */
+.page-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1.25rem;flex-wrap:wrap}
+.page-hdr-title{font-family:var(--display);font-size:1.3rem;font-weight:700;letter-spacing:-.5px;color:var(--ink)}
+.page-hdr-sub{font-size:12.5px;color:var(--ink3);margin-top:2px;font-weight:300}
+.page-hdr-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sh-sm)}
+.card-hdr{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.card-title{font-family:var(--display);font-size:13.5px;font-weight:600;letter-spacing:-.2px;color:var(--ink)}
+.card-body{padding:16px}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.25rem}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:1.1rem 1.2rem;box-shadow:var(--sh-sm);position:relative;overflow:hidden;transition:transform var(--ease),box-shadow var(--ease)}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--sh-md)}
+.stat-card-accent{border-left:3px solid var(--accent)}
+.stat-card-blue{border-left:3px solid var(--blue)}
+.stat-card-green{border-left:3px solid var(--green)}
+.stat-card-yellow{border-left:3px solid var(--yellow)}
+.stat-icon{width:32px;height:32px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;margin-bottom:.75rem;font-size:15px}
+.stat-val{font-family:var(--display);font-size:1.7rem;font-weight:700;letter-spacing:-1px;color:var(--ink);line-height:1}
+.stat-lbl{font-size:12px;color:var(--ink3);margin-top:4px;font-weight:300}
+.stat-delta{font-size:11.5px;font-weight:500;margin-top:3px}
+.delta-up{color:var(--green)}.delta-neutral{color:var(--ink3)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:var(--r-sm);font-size:13px;font-weight:500;transition:all var(--ease);cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important}
+.btn-primary{background:var(--ink);color:var(--inv)}.btn-primary:hover{opacity:.82;transform:translateY(-1px)}
+.btn-accent{background:var(--accent);color:#fff}.btn-accent:hover{background:var(--accent-dark);transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:var(--ink2);border:1px solid var(--border2)}.btn-ghost:hover{background:var(--bg2);color:var(--ink)}
+.btn-success{background:var(--green);color:#fff}.btn-success:hover{opacity:.84;transform:translateY(-1px)}
+.btn-danger{background:var(--red);color:#fff}.btn-danger:hover{opacity:.84}
+.btn-sm{padding:6px 12px;font-size:12px}.btn-full{width:100%}.btn-icon{width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center}
+.tbl-wrap{overflow-x:auto}
+.data-tbl{font-size:13px}
+.data-tbl th{padding:10px 14px;text-align:left;font-family:var(--display);font-size:11px;font-weight:600;letter-spacing:.5px;color:var(--ink3);border-bottom:1px solid var(--border2);background:var(--bg2);white-space:nowrap;text-transform:uppercase}
+.data-tbl td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+.data-tbl tr:last-child td{border-bottom:none}
+.data-tbl tr:hover td{background:var(--bg2)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:500;white-space:nowrap;font-family:var(--display)}
+.badge-green{background:var(--green-bg);color:var(--green)}.badge-blue{background:var(--blue-bg);color:var(--blue)}
+.badge-yellow{background:var(--yellow-bg);color:var(--yellow)}.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-gray{background:var(--bg3);color:var(--ink3)}.badge-accent{background:var(--accent-bg);color:var(--accent)}
+.filter-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;background:var(--bg2);border-radius:var(--r-md);margin-bottom:1rem}
+.fselect{padding:7px 11px;background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-sm);font-size:12.5px;color:var(--ink);cursor:pointer;appearance:none;transition:border-color var(--ease);font-family:var(--font)}
+.fselect:focus{outline:none;border-color:var(--accent)}
+.fsearch{padding:7px 11px 7px 32px;background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-sm);font-size:12.5px;color:var(--ink);transition:border-color var(--ease)}
+.fsearch:focus{outline:none;border-color:var(--accent)}
+.modal-ov{position:fixed;inset:0;background:rgba(18,17,15,.5);backdrop-filter:blur(4px);z-index:500;display:none;align-items:center;justify-content:center;padding:1rem}
+.modal-ov.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--sh-lg);width:100%;max-width:480px;max-height:90vh;overflow-y:auto;animation:scaleIn .25s ease}
+.modal-hdr{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--card);z-index:1}
+.modal-title{font-family:var(--display);font-size:15px;font-weight:700;letter-spacing:-.3px;color:var(--ink)}
+.modal-close{width:28px;height:28px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;color:var(--ink3);transition:background var(--ease),color var(--ease)}
+.modal-close:hover{background:var(--bg2);color:var(--ink)}
+.modal-body{padding:20px}
+.modal-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:0;background:var(--card)}
+.toast-container{position:fixed;top:16px;right:16px;z-index:999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--card);border:1px solid var(--border2);border-radius:var(--r-md);padding:12px 16px;box-shadow:var(--sh-lg);font-size:13px;color:var(--ink);max-width:340px;animation:slideRight .3s ease;display:flex;align-items:flex-start;gap:10px;pointer-events:auto}
+.toast-success{border-left:3px solid var(--green)}.toast-error{border-left:3px solid var(--red)}
+.toast-warning{border-left:3px solid var(--yellow)}.toast-info{border-left:3px solid var(--blue)}
+.toast-icon{font-size:14px;flex-shrink:0}
+.toast-dismiss{margin-left:auto;cursor:pointer;color:var(--ink3);font-size:12px;flex-shrink:0}
+.toast-dismiss:hover{color:var(--ink)}
+.seat-legend{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.seat-legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2)}
+.seat-legend-dot{width:12px;height:12px;border-radius:3px}
+.seat-grid{display:grid;gap:6px;justify-content:start}
+.seat{width:44px;height:44px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;font-family:var(--mono);cursor:pointer;border:1.5px solid;transition:all var(--ease);position:relative}
+.seat:hover{transform:scale(1.08);z-index:1}
+.seat.available{background:var(--green-bg);border-color:rgba(26,122,69,.25);color:var(--green)}
+.seat.occupied{background:var(--blue-bg);border-color:rgba(26,95,191,.25);color:var(--blue)}
+.seat.occupied:hover{background:var(--accent-bg);border-color:rgba(200,90,30,.3);color:var(--accent)}
+.seat-desk{background:var(--bg2);border:1.5px dashed var(--border3);border-radius:var(--r-sm);padding:8px 16px;font-size:11.5px;font-weight:600;letter-spacing:1px;color:var(--ink3);text-align:center;margin-bottom:1rem;font-family:var(--display)}
+.seat-tooltip{position:absolute;bottom:110%;left:50%;transform:translateX(-50%);background:var(--sidebar);color:#fff;font-size:10.5px;white-space:nowrap;padding:4px 8px;border-radius:4px;pointer-events:none;opacity:0;transition:opacity var(--ease);z-index:10;font-family:var(--mono)}
+.seat:hover .seat-tooltip{opacity:1}
+.ht{background:var(--card);border:2px solid var(--border2);border-radius:var(--r-xl);overflow:hidden;box-shadow:var(--sh-lg);max-width:600px}
+.ht-header{background:var(--sidebar);padding:1.4rem 1.6rem;display:flex;align-items:center;justify-content:space-between}
+.ht-brand{font-family:var(--display);font-size:1.3rem;font-weight:800;color:#fff;letter-spacing:-.5px}
+.ht-brand span{color:var(--accent)}
+.ht-valid-badge{background:var(--green);color:#fff;font-size:10.5px;font-weight:700;padding:4px 12px;border-radius:99px;letter-spacing:1px;font-family:var(--display)}
+.ht-body{padding:1.5rem 1.6rem}
+.ht-exam-name{text-align:center;padding-bottom:1rem;border-bottom:1px solid var(--border);margin-bottom:1.2rem}
+.ht-exam-name .label{font-size:10.5px;font-weight:700;letter-spacing:2.5px;color:var(--ink3);text-transform:uppercase;font-family:var(--display)}
+.ht-exam-name .value{font-family:var(--display);font-size:1.1rem;font-weight:700;color:var(--ink);margin-top:3px;letter-spacing:-.3px}
+.ht-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.2rem}
+.ht-field label{font-size:10.5px;font-weight:600;color:var(--ink3);letter-spacing:.5px;text-transform:uppercase;display:block;margin-bottom:3px;font-family:var(--display)}
+.ht-field p{font-size:14px;color:var(--ink);font-weight:500}
+.ht-seat-big{font-family:var(--display);font-size:2.2rem;font-weight:800;color:var(--accent);letter-spacing:-1px}
+.ht-warning{background:var(--yellow-bg);border:1px solid rgba(154,107,0,.15);border-radius:var(--r-sm);padding:10px 13px;font-size:12px;color:var(--yellow);margin-bottom:1.2rem;line-height:1.6}
+.ht-barcode{padding:1rem 1.6rem;border-top:1px solid var(--border);background:var(--bg2);display:flex;flex-direction:column;align-items:center;gap:5px}
+.barcode-visual{width:200px;height:40px;background:repeating-linear-gradient(90deg,var(--ink) 0px,var(--ink) 2px,transparent 2px,transparent 4px,var(--ink) 4px,var(--ink) 5px,transparent 5px,transparent 8px,var(--ink) 8px,var(--ink) 9px,transparent 9px,transparent 11px,var(--ink) 11px,var(--ink) 13px,transparent 13px,transparent 16px,var(--ink) 16px,var(--ink) 17px,transparent 17px,transparent 20px);opacity:.5;border-radius:2px}
+.barcode-num{font-family:var(--mono);font-size:11px;color:var(--ink3);letter-spacing:2px}
+.stu-banner{background:var(--sidebar);border-radius:var(--r-xl);padding:1.5rem 1.75rem;margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;position:relative;overflow:hidden}
+.stu-banner::before{content:'';position:absolute;right:-40px;top:-40px;width:160px;height:160px;background:rgba(200,90,30,.12);border-radius:50%}
+.stu-banner h2{font-family:var(--display);font-size:1.3rem;font-weight:700;color:#fff;letter-spacing:-.5px}
+.stu-banner p{font-size:13px;color:rgba(255,255,255,.45);margin-top:3px;font-weight:300}
+.stu-banner-seat{font-family:var(--display);font-size:2.5rem;font-weight:800;color:var(--accent);letter-spacing:-2px;line-height:1}
+.stu-banner-seat-lbl{font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;text-align:right;font-weight:300}
+.activity-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.activity-item:last-child{border-bottom:none}
+.activity-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.activity-text{font-size:12.5px;color:var(--ink2);line-height:1.5;font-weight:300;flex:1}
+.activity-text strong{color:var(--ink);font-weight:500}
+.activity-time{font-size:11px;color:var(--ink3);white-space:nowrap;font-family:var(--mono)}
+.chart-bar-wrap{display:flex;align-items:flex-end;gap:6px;height:80px}
+.chart-bar-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.chart-bar{width:100%;border-radius:4px 4px 0 0;transition:height .4s cubic-bezier(.4,0,.2,1);background:var(--accent-bg);position:relative;min-height:4px}
+.chart-bar:hover{background:var(--accent);cursor:pointer}
+.chart-bar-label{font-size:9.5px;color:var(--ink3);font-family:var(--mono);white-space:nowrap;text-align:center}
+.chart-bar-val{font-family:var(--display);font-size:10.5px;font-weight:600;color:var(--ink2);text-align:center}
+.donut-wrap{position:relative;width:80px;height:80px}
+.donut-wrap svg{transform:rotate(-90deg)}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut-pct{font-family:var(--display);font-size:16px;font-weight:700;color:var(--ink);letter-spacing:-.5px}
+.donut-sub{font-size:9.5px;color:var(--ink3)}
+.algo-steps{display:flex;flex-direction:column;gap:8px}
+.algo-step{display:flex;align-items:center;gap:10px;padding:10px 13px;background:var(--bg2);border-radius:var(--r-sm);font-size:12.5px;color:var(--ink2);font-weight:300;transition:all .3s ease}
+.algo-step-num{width:20px;height:20px;border-radius:50%;background:var(--border2);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:11px;font-weight:600;color:var(--ink3);flex-shrink:0;transition:all .3s}
+.algo-step.active-step{background:var(--accent-bg);color:var(--ink)}
+.algo-step.active-step .algo-step-num{background:var(--accent);color:#fff}
+.algo-step.done-step{background:var(--green-bg);color:var(--green)}
+.algo-step.done-step .algo-step-num{background:var(--green);color:#fff}
+.prog-bar{height:5px;background:var(--bg3);border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;border-radius:99px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.sql-code{font-family:var(--mono);font-size:11.5px;background:var(--bg3);border-radius:var(--r-md);padding:1rem;max-height:320px;overflow-y:auto;color:var(--ink2);line-height:1.8;border:1px solid var(--border2);white-space:pre}
+@media(max-width:768px){
+  .sidebar{position:fixed;z-index:200;height:calc(100vh - var(--topbar-h));top:var(--topbar-h);transform:translateX(-100%);transition:transform var(--ease-md),width var(--ease-md)}
+  .sidebar.mobile-open{transform:translateX(0)}
+  .app-main{padding:1rem}.frow{grid-template-columns:1fr}.ht-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== DB BOOT SCREEN ===== -->
+<div id="db-boot">
+  <div class="boot-brand">
+    <div class="boot-brand-mark"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+    ExamSeat<span style="color:var(--accent)">Pro</span>
+  </div>
+  <div class="boot-spinner"></div>
+  <div class="boot-title" id="boot-msg">Initializing SQL Database…</div>
+  <div class="boot-sub">Setting up PostgreSQL tables in browser</div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ===================================================
+     LANDING
+=================================================== -->
+<div id="landing" class="page" style="flex-direction:column">
+  <nav class="land-nav">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+      ExamSeat<span style="color:var(--accent)">Pro</span>
+      <span style="font-size:10px;background:var(--green-bg);color:var(--green);padding:2px 7px;border-radius:99px;font-family:var(--display);font-weight:600;margin-left:2px">SQL</span>
+    </div>
+    <div class="land-nav-right">
+      <button class="icon-btn" onclick="toggleTheme()">
+        <svg id="theme-ic-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg id="theme-ic-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="nav-ghost" onclick="showAuth()">Sign In</button>
+      <button class="nav-solid" onclick="showAuth()">Get Started →</button>
+    </div>
+  </nav>
+  <section class="hero">
+    <div class="hero-chip anim-up"><span class="chip-dot"></span> SQL-Powered Backend</div>
+    <h1 class="anim-up d1">Smart Exam Seating,<br><em>Zero Effort</em></h1>
+    <p class="anim-up d2">ExamSeat Pro automates hall seating for institutions — mixing departments intelligently, generating hall tickets instantly, and giving students secure roll-number access to their exam details.</p>
+    <div class="hero-btns anim-up d3">
+      <button class="btn-hero-primary" onclick="showAuth()">Start Managing Exams</button>
+      <button class="btn-hero-secondary" onclick="openSchemaModal()">🗄 View SQL Schema</button>
+    </div>
+  </section>
+  <section class="features">
+    <div class="features-label reveal">Platform Features</div>
+    <div class="features-title reveal">Everything for smooth exam management</div>
+    <div class="features-sub reveal">From SQL-backed student records to downloadable hall tickets — one unified dashboard.</div>
+    <div class="feat-grid">
+      <div class="feat-card reveal d1"><div class="feat-icon" style="background:var(--accent-bg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div><h3>SQL Backend</h3><p>Full relational schema: students, rooms, allotments, admin_log, student_log — stored in IndexedDB via PGlite.</p></div>
+      <div class="feat-card reveal d2"><div class="feat-icon" style="background:var(--blue-bg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><h3>Admin + Student Portals</h3><p>Admin adds students and sets passwords. Students log in with roll number + admin-set password after allotment.</p></div>
+      <div class="feat-card reveal d3"><div class="feat-icon" style="background:var(--green-bg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div><h3>Automated Seating</h3><p>Department mixing, roll ordering, or random — one click assigns all pending students across rooms.</p></div>
+      <div class="feat-card reveal d4"><div class="feat-icon" style="background:var(--yellow-bg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--yellow)" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div><h3>Live Analytics</h3><p>Real-time dashboard with room utilization charts, allotment progress donut, and department breakdown.</p></div>
+      <div class="feat-card reveal d5"><div class="feat-icon" style="background:var(--accent-bg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><h3>Hall Ticket Generator</h3><p>Print-ready hall tickets with barcode, seat number, room, and exam schedule. Bulk-print all allotted students.</p></div>
+      <div class="feat-card reveal d6"><div class="feat-icon" style="background:var(--blue-bg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3>Audit Logs</h3><p>Complete admin_log and student_log tables record every action — login, allotment, print — with timestamps.</p></div>
+    </div>
+  </section>
+  <footer style="padding:1.25rem 2rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem">
+    <div style="font-size:12.5px;color:var(--ink3)">© 2025 ExamSeat Pro · SQL Edition · Browser-native PostgreSQL via PGlite</div>
+    <div style="display:flex;gap:1rem"><a class="nav-ghost" style="font-size:12.5px;padding:4px 10px" href="#">Privacy</a><a class="nav-ghost" style="font-size:12.5px;padding:4px 10px" href="#">Terms</a></div>
+  </footer>
+</div>
+
+<!-- ===================================================
+     AUTH PAGE
+=================================================== -->
+<div id="auth-page" class="page" style="align-items:center;justify-content:center;min-height:100vh;padding:2rem;background:var(--bg2)">
+  <div class="auth-box">
+    <div class="auth-visual">
+      <div>
+        <div class="auth-visual-brand"><div class="brand-mark"><svg viewBox="0 0 24 24" fill="rgba(255,255,255,0.9)" style="width:14px;height:14px"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>ExamSeat<span style="color:var(--accent)">Pro</span></div>
+        <div class="auth-tagline">Seating intelligence for modern institutions</div>
+      </div>
+      <div class="auth-visual-content">
+        <h2>Manage exams<br>with confidence</h2>
+        <p>Admin adds students and sets their login passwords. Students log in with roll number after seat allotment.</p>
+        <div class="auth-stats">
+          <div class="auth-stat"><div class="auth-stat-num">SQL</div><div class="auth-stat-label">Powered DB</div></div>
+          <div class="auth-stat"><div class="auth-stat-num">8+</div><div class="auth-stat-label">Tables</div></div>
+          <div class="auth-stat"><div class="auth-stat-num">100%</div><div class="auth-stat-label">Browser native</div></div>
+          <div class="auth-stat"><div class="auth-stat-num">∞</div><div class="auth-stat-label">Persistent</div></div>
+        </div>
+      </div>
+      <button class="btn btn-ghost" onclick="showLanding()" style="color:rgba(255,255,255,.5);border-color:rgba(255,255,255,.12);width:100%;justify-content:center">← Back to home</button>
+    </div>
+    <div class="auth-form-wrap">
+      <!-- LOGIN FORM -->
+      <div id="login-form">
+        <div class="role-toggle">
+          <button id="role-tab-admin" class="role-tab on" onclick="switchRole('admin')">🔐 Admin</button>
+          <button id="role-tab-student" class="role-tab" onclick="switchRole('student')">🎓 Student</button>
+        </div>
+        <input type="hidden" id="login-role" value="admin"/>
+        <div id="admin-fields">
+          <h3 style="font-family:var(--display);font-size:1.15rem;font-weight:700;letter-spacing:-.4px;margin-bottom:1.35rem">Admin Sign In</h3>
+          <div class="fgrp"><label class="flabel">Email address</label><input type="email" class="finput" id="login-email" placeholder="admin@university.edu" onkeydown="if(event.key==='Enter')doLogin()"/><div class="ferr" id="email-err">Please enter a valid email</div></div>
+          <div class="fgrp"><label class="flabel">Password</label><input type="password" class="finput" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/><div class="ferr" id="pass-err">Password must be at least 6 characters</div></div>
+        </div>
+        <div id="student-fields" style="display:none">
+          <h3 style="font-family:var(--display);font-size:1.15rem;font-weight:700;letter-spacing:-.4px;margin-bottom:.75rem">Student Sign In</h3>
+          <div class="auth-hint">ℹ️ Use your <strong>Roll Number</strong> and the password your admin set for you. Login requires seat allotment.</div>
+          <div class="fgrp"><label class="flabel">Roll Number</label><input type="text" class="finput" id="login-roll" placeholder="e.g. 22CSE001" style="font-family:var(--mono);text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')doLogin()"/><div class="ferr" id="roll-err">Please enter your roll number</div></div>
+          <div class="fgrp"><label class="flabel">Password</label><input type="password" class="finput" id="login-student-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/><div class="ferr" id="student-pass-err">Enter password</div></div>
+        </div>
+        <button class="btn-auth" id="login-btn" onclick="doLogin()">Sign In</button>
+        <div class="auth-switch" id="login-switch">New admin? <a onclick="switchAuthTab('register')">Create admin account</a></div>
+      </div>
+      <!-- REGISTER FORM -->
+      <div id="register-form" style="display:none">
+        <h3 style="font-family:var(--display);font-size:1.15rem;font-weight:700;letter-spacing:-.4px;margin-bottom:.25rem">Create Admin Account</h3>
+        <div style="font-size:12px;color:var(--ink3);margin-bottom:1rem">Only administrators register here. Students are added by admin from the dashboard.</div>
+        <div class="frow"><div class="fgrp"><label class="flabel">First name</label><input type="text" class="finput" id="reg-fname" placeholder="Rajesh"/></div><div class="fgrp"><label class="flabel">Last name</label><input type="text" class="finput" id="reg-lname" placeholder="Kumar"/></div></div>
+        <div class="fgrp"><label class="flabel">Email</label><input type="email" class="finput" id="reg-email" placeholder="admin@university.edu"/></div>
+        <div class="fgrp"><label class="flabel">Password</label><input type="password" class="finput" id="reg-pass" placeholder="Min. 6 characters"/></div>
+        <div class="fgrp"><label class="flabel">Confirm Password</label><input type="password" class="finput" id="reg-confirm" placeholder="Repeat password"/></div>
+        <button class="btn-auth" onclick="doRegister()">Create Admin Account</button>
+        <div class="auth-switch">Already have an account? <a onclick="switchAuthTab('login')">Sign in</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================
+     APP PAGE
+=================================================== -->
+<div id="app" class="page" style="flex-direction:column">
+  <header class="app-topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" onclick="toggleSidebar()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <div class="brand" style="font-size:15px"><div class="brand-mark" style="width:26px;height:26px;border-radius:5px"><svg viewBox="0 0 24 24" style="width:13px;height:13px;fill:#fff"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>Exam<span style="color:var(--accent)">Seat</span>Pro</div>
+      <span class="topbar-title" id="page-title-label">Dashboard</span>
+    </div>
+    <div class="topbar-search"><svg class="search-ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search students, rooms…" id="global-search" oninput="handleSearch(this.value)"/></div>
+    <div class="topbar-right">
+      <button class="icon-btn" onclick="toggleTheme()">
+        <svg id="app-theme-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg id="app-theme-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="notif-dot"></span></button>
+      <div class="avatar" id="user-avatar">AD</div>
+      <button class="btn btn-ghost btn-sm" onclick="doLogout()" style="margin-left:2px">Sign out</button>
+    </div>
+  </header>
+  <div class="app-body">
+    <aside class="sidebar" id="sidebar">
+      <!-- Admin Sidebar -->
+      <div id="admin-sidebar">
+        <div class="sb-sec"><div class="sb-label">Overview</div>
+          <div class="sb-item on" onclick="navTo('dashboard',this)" data-label="Dashboard"><div class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div><span class="sb-text">Dashboard</span></div>
+        </div>
+        <div class="sb-sec"><div class="sb-label">Management</div>
+          <div class="sb-item" onclick="navTo('students',this)" data-label="Students"><div class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><span class="sb-text">Students</span><span class="sb-badge" id="sb-student-count">0</span></div>
+          <div class="sb-item" onclick="navTo('rooms',this)" data-label="Exam Rooms"><div class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div><span class="sb-text">Exam Rooms</span><span class="sb-badge" id="sb-room-count">0</span></div>
+          <div class="sb-item" onclick="navTo('allotment',this)" data-label="Seat Allotment"><div class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><span class="sb-text">Seat Allotment</span></div>
+        </div>
+        <div class="sb-sec"><div class="sb-label">Visualization</div>
+          <div class="sb-item" onclick="navTo('seatmap',this)" data-label="Seat Map"><div class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div><span class="sb-text">Seat Map</span></div>
+        </div>
+        <div class="sb-sec"><div class="sb-label">Reports</div>
+          <div class="sb-item" onclick="navTo('hall-tickets',this)" data-label="Hall Tickets"><div class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><span class="sb-text">Hall Tickets</span></div>
+          <div class="sb-item" onclick="navTo('reports',this)" data-label="Reports & Export"><div class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div><span class="sb-text">Reports & Export</span></div>
+          <div class="sb-item" onclick="navTo('audit-logs',this)" data-label="Audit Logs"><div class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><span class="sb-text">Audit Logs</span></div>
+          <div class="sb-item" onclick="navTo('sql-console',this)" data-label="SQL Console"><div class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></div><span class="sb-text">SQL Console</span></div>
+        </div>
+      </div>
+      <!-- Student Sidebar -->
+      <div id="student-sidebar" style="display:none">
+        <div class="sb-sec">
+          <div class="sb-item on" onclick="navTo('stu-dashboard',this)" data-label="My Dashboard"><div class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div><span class="sb-text">My Dashboard</span></div>
+          <div class="sb-item" onclick="navTo('stu-hall-ticket',this)" data-label="Hall Ticket"><div class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><span class="sb-text">Hall Ticket</span></div>
+          <div class="sb-item" onclick="navTo('stu-schedule',this)" data-label="Exam Schedule"><div class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><span class="sb-text">Exam Schedule</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="app-main" id="app-main">
+
+      <!-- ====== DASHBOARD ====== -->
+      <div class="section-page on" id="page-dashboard">
+        <div class="page-hdr"><div><div class="page-hdr-title">Dashboard</div><div class="page-hdr-sub">Real-time overview from SQL database</div></div><div class="page-hdr-actions"><button class="btn btn-accent btn-sm" id="dash-allot-btn">⚡ Run Allotment</button></div></div>
+        <div class="stats-row" id="dash-stats"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem">
+          <div class="card"><div class="card-hdr"><span class="card-title">Room Capacity Utilization</span></div><div class="card-body" id="dash-room-chart"></div></div>
+          <div class="card"><div class="card-hdr"><span class="card-title">Allotment Progress</span></div><div class="card-body" id="dash-allot-chart"></div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+          <div class="card"><div class="card-hdr"><span class="card-title">Recent Activity</span><span style="font-size:11.5px;color:var(--ink3)" id="dash-act-count"></span></div><div class="card-body" id="dash-activity" style="max-height:260px;overflow-y:auto"></div></div>
+          <div class="card"><div class="card-hdr"><span class="card-title">Allotment by Department</span></div><div class="card-body" id="dash-dept-chart"></div></div>
+        </div>
+      </div>
+
+      <!-- ====== STUDENTS ====== -->
+      <div class="section-page" id="page-students">
+        <div class="page-hdr"><div><div class="page-hdr-title">Students</div><div class="page-hdr-sub">Manage enrolled students</div></div><div class="page-hdr-actions"><button class="btn btn-ghost btn-sm" onclick="openImportModal()">↑ Import CSV</button><button class="btn btn-accent btn-sm" onclick="openAddStudentModal()">+ Add Student</button></div></div>
+        <div class="filter-bar">
+          <div style="position:relative;flex:1;min-width:180px"><svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--ink3);pointer-events:none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" class="fsearch finput" style="padding-left:28px;width:100%" placeholder="Search name or roll…" id="stu-search" oninput="renderStudentsTable()"/></div>
+          <select class="fselect" id="stu-dept-filter" onchange="renderStudentsTable()"><option value="">All Departments</option><option>CSE</option><option>ECE</option><option>ME</option><option>CE</option><option>MBA</option><option>IT</option><option>EEE</option></select>
+          <select class="fselect" id="stu-status-filter" onchange="renderStudentsTable()"><option value="">All Status</option><option value="Allotted">Allotted</option><option value="Pending">Pending</option></select>
+          <span id="stu-count-label" style="font-size:12px;color:var(--ink3);white-space:nowrap"></span>
+        </div>
+        <div class="card"><div class="tbl-wrap"><table class="data-tbl"><thead><tr><th>#</th><th>Name</th><th>Roll No.</th><th>Dept</th><th>Year</th><th>Subject</th><th>Status</th><th>Room</th><th>Seat</th><th>Login Pass</th><th>Actions</th></tr></thead><tbody id="students-tbody"></tbody></table></div></div>
+      </div>
+
+      <!-- ====== ROOMS ====== -->
+      <div class="section-page" id="page-rooms">
+        <div class="page-hdr"><div><div class="page-hdr-title">Exam Rooms</div><div class="page-hdr-sub">Configure hall rooms and capacities</div></div><div class="page-hdr-actions"><button class="btn btn-accent btn-sm" onclick="openAddRoomModal()">+ Add Room</button></div></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem" id="rooms-grid"></div>
+      </div>
+
+      <!-- ====== ALLOTMENT ====== -->
+      <div class="section-page" id="page-allotment">
+        <div class="page-hdr"><div><div class="page-hdr-title">Seat Allotment</div><div class="page-hdr-sub">Configure and run automated seating</div></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+          <div>
+            <div class="card" style="margin-bottom:1rem"><div class="card-hdr"><span class="card-title">Allotment Configuration</span></div>
+              <div class="card-body" style="display:flex;flex-direction:column;gap:1rem">
+                <div class="fgrp"><label class="flabel">Allotment Strategy</label><select class="finput fselect" id="allot-strategy"><option value="mix">Department Mix (Recommended)</option><option value="roll">Roll Number Order</option><option value="random">Random Shuffle</option><option value="dept">Department-wise</option></select></div>
+                <div class="fgrp"><label class="flabel">Exam Subject</label><input type="text" class="finput" id="allot-subject" placeholder="e.g. Data Structures &amp; Algorithms"/></div>
+                <div class="frow"><div class="fgrp"><label class="flabel">Exam Date</label><input type="date" class="finput" id="allot-date"/></div><div class="fgrp"><label class="flabel">Start Time</label><input type="time" class="finput" id="allot-time" value="09:00"/></div></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-accent btn-full" id="run-allot-btn" onclick="runAllotment()">⚡ Run Auto-Allotment</button><button class="btn btn-danger btn-sm" onclick="clearAllotment()">✕ Clear All</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="card"><div class="card-hdr"><span class="card-title">Allotment Steps</span></div>
+            <div class="card-body">
+              <div class="algo-steps">
+                <div class="algo-step" id="step-1"><div class="algo-step-num">1</div>Validate students and rooms</div>
+                <div class="algo-step" id="step-2"><div class="algo-step-num">2</div>Apply selected strategy</div>
+                <div class="algo-step" id="step-3"><div class="algo-step-num">3</div>Assign seats room by room</div>
+                <div class="algo-step" id="step-4"><div class="algo-step-num">4</div>Write to allotments table (SQL INSERT)</div>
+                <div class="algo-step" id="step-5"><div class="algo-step-num">5</div>Log to admin_log table</div>
+              </div>
+              <div style="margin-top:1.25rem" id="allot-result-box"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:1rem"><div class="card-hdr"><span class="card-title">Current Allotment</span><button class="btn btn-ghost btn-sm" onclick="exportCSV()">↓ Export CSV</button></div><div class="tbl-wrap"><table class="data-tbl"><thead><tr><th>Student Name</th><th>Roll No.</th><th>Dept</th><th>Room</th><th>Seat No.</th><th>Subject</th><th>Status</th></tr></thead><tbody id="allot-tbody"></tbody></table></div></div>
+      </div>
+
+      <!-- ====== SEAT MAP ====== -->
+      <div class="section-page" id="page-seatmap">
+        <div class="page-hdr"><div><div class="page-hdr-title">Interactive Seat Map</div><div class="page-hdr-sub">Visual room layout</div></div><div class="page-hdr-actions"><select class="fselect" onchange="loadSeatMap(this.value)" id="seatmap-room-select"><option value="">— Select Room —</option></select></div></div>
+        <div class="card"><div class="card-hdr"><span class="card-title">Room Layout</span><div style="display:flex;gap:8px;flex-wrap:wrap" id="seat-map-stats"></div></div>
+          <div class="card-body">
+            <div class="seat-legend"><div class="seat-legend-item"><div class="seat-legend-dot" style="background:var(--green-bg);border:1px solid var(--green)"></div>Available</div><div class="seat-legend-item"><div class="seat-legend-dot" style="background:var(--blue-bg);border:1px solid var(--blue)"></div>Occupied</div></div>
+            <div class="seat-desk">INVIGILATOR'S DESK</div>
+            <div id="seat-map-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====== HALL TICKETS ====== -->
+      <div class="section-page" id="page-hall-tickets">
+        <div class="page-hdr"><div><div class="page-hdr-title">Hall Tickets</div><div class="page-hdr-sub">Generate and manage hall tickets</div></div><div class="page-hdr-actions"><button class="btn btn-ghost btn-sm" onclick="openModal('modal-ht-designer')">🎨 Design Template</button><button class="btn btn-ghost btn-sm" onclick="bulkGenerateHallTickets()">🖨 Print All</button><button class="btn btn-accent btn-sm" onclick="bulkGenerateHallTickets()">⚡ Generate All</button></div></div>
+        <div class="filter-bar">
+          <div style="position:relative;flex:1;min-width:180px"><svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--ink3);pointer-events:none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" class="fsearch finput" style="padding-left:28px;width:100%" placeholder="Search name or roll…" id="ht-search" oninput="renderHallTicketList()"/></div>
+          <select class="fselect" id="ht-dept-filter" onchange="renderHallTicketList()"><option value="">All Depts</option><option>CSE</option><option>ECE</option><option>ME</option><option>CE</option><option>MBA</option><option>IT</option><option>EEE</option></select>
+          <select class="fselect" id="ht-status-filter" onchange="renderHallTicketList()"><option value="">All Students</option><option value="Allotted">Allotted Only</option><option value="Pending">Pending Only</option></select>
+          <span id="ht-count-label" style="font-size:12px;color:var(--ink3);white-space:nowrap"></span>
+        </div>
+        <div id="admin-ht-list"></div>
+      </div>
+
+      <!-- ====== REPORTS ====== -->
+      <div class="section-page" id="page-reports">
+        <div class="page-hdr"><div><div class="page-hdr-title">Reports &amp; Export</div><div class="page-hdr-sub">Download allotment data</div></div></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem">
+          <div class="card"><div class="card-body"><div style="width:38px;height:38px;background:var(--blue-bg);border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;margin-bottom:.9rem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div style="font-family:var(--display);font-size:13.5px;font-weight:600;margin-bottom:4px">Complete Allotment Report</div><div style="font-size:12px;color:var(--ink3);margin-bottom:1rem;font-weight:300">All students with room &amp; seat assignments.</div><button class="btn btn-ghost btn-sm btn-full" onclick="exportCSV()">↓ Download CSV</button></div></div>
+          <div class="card"><div class="card-body"><div style="width:38px;height:38px;background:var(--green-bg);border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;margin-bottom:.9rem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><div style="font-family:var(--display);font-size:13.5px;font-weight:600;margin-bottom:4px">Room-wise Seating Plan</div><div style="font-size:12px;color:var(--ink3);margin-bottom:1rem;font-weight:300">Room-by-room seating for invigilators.</div><button class="btn btn-ghost btn-sm btn-full" onclick="exportRoomwiseCSV()">↓ Download CSV</button></div></div>
+          <div class="card"><div class="card-body"><div style="width:38px;height:38px;background:var(--accent-bg);border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;margin-bottom:.9rem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div><div style="font-family:var(--display);font-size:13.5px;font-weight:600;margin-bottom:4px">Hall Tickets Bulk Export</div><div style="font-size:12px;color:var(--ink3);margin-bottom:1rem;font-weight:300">Generate all hall tickets at once.</div><button class="btn btn-ghost btn-sm btn-full" onclick="bulkGenerateHallTickets()">↓ Bulk Generate</button></div></div>
+          <div class="card"><div class="card-body"><div style="width:38px;height:38px;background:var(--red-bg);border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;margin-bottom:.9rem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div style="font-family:var(--display);font-size:13.5px;font-weight:600;margin-bottom:4px">Unallotted Students List</div><div style="font-size:12px;color:var(--ink3);margin-bottom:1rem;font-weight:300">Students pending seat assignment.</div><button class="btn btn-ghost btn-sm btn-full" onclick="exportPendingCSV()">↓ Download List</button></div></div>
+        </div>
+      </div>
+
+      <!-- ====== AUDIT LOGS ====== -->
+      <div class="section-page" id="page-audit-logs">
+        <div class="page-hdr"><div><div class="page-hdr-title">Audit Logs</div><div class="page-hdr-sub">admin_log + student_log SQL tables</div></div><div class="page-hdr-actions"><select class="fselect" id="log-type-select" onchange="renderAuditLogs()"><option value="admin">Admin Log</option><option value="student">Student Log</option></select><button class="btn btn-ghost btn-sm" onclick="clearAuditLogs()">Clear</button></div></div>
+        <div class="card"><div class="card-body" id="audit-log-body" style="max-height:600px;overflow-y:auto"></div></div>
+      </div>
+
+      <!-- ====== SQL CONSOLE ====== -->
+      <div class="section-page" id="page-sql-console">
+        <div class="page-hdr"><div><div class="page-hdr-title">SQL Console</div><div class="page-hdr-sub">Run raw queries against the database</div></div></div>
+        <div class="card" style="margin-bottom:1rem">
+          <div class="card-hdr"><span class="card-title">Query</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn btn-ghost btn-sm" onclick="sqlPreset('SELECT * FROM students ORDER BY created_at DESC')">students</button>
+              <button class="btn btn-ghost btn-sm" onclick="sqlPreset('SELECT * FROM rooms ORDER BY name')">rooms</button>
+              <button class="btn btn-ghost btn-sm" onclick="sqlPreset('SELECT * FROM allotments ORDER BY created_at DESC')">allotments</button>
+              <button class="btn btn-ghost btn-sm" onclick="sqlPreset('SELECT * FROM admin_log ORDER BY created_at DESC LIMIT 50')">admin_log</button>
+              <button class="btn btn-ghost btn-sm" onclick="sqlPreset('SELECT * FROM student_log ORDER BY created_at DESC LIMIT 50')">student_log</button>
+              <button class="btn btn-ghost btn-sm" onclick="sqlPreset('SELECT * FROM admins')">admins</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <textarea class="finput" id="sql-input" rows="4" style="resize:vertical;height:90px;font-family:var(--mono);font-size:12.5px;margin-bottom:.75rem" placeholder="SELECT s.name, s.roll, r.name as room, a.seat_code FROM students s JOIN allotments a ON s.id=a.student_id JOIN rooms r ON a.room_id=r.id;"></textarea>
+            <button class="btn btn-accent btn-sm" onclick="runSQLQuery()">▶ Execute</button>
+          </div>
+        </div>
+        <div class="card"><div class="card-hdr"><span class="card-title">Result</span><span id="sql-meta" style="font-size:11.5px;color:var(--ink3)"></span></div><div class="card-body" id="sql-result"><div style="color:var(--ink3);font-size:12.5px">Run a query above to see results</div></div></div>
+      </div>
+
+      <!-- ====== STUDENT DASHBOARD ====== -->
+      <div class="section-page" id="page-stu-dashboard">
+        <div class="stu-banner animate-fade">
+          <div><h2 id="student-welcome">Welcome, Student</h2><p id="student-info-sub">Roll No: — · Dept · Year</p></div>
+          <div style="text-align:right"><div class="stu-banner-seat" id="student-seat-display">—</div><div class="stu-banner-seat-lbl">Your Seat</div></div>
+        </div>
+        <div class="stats-row" id="stu-stats-row"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.25rem">
+          <div class="card"><div class="card-hdr"><span class="card-title">Allotment Details</span></div><div class="card-body" id="stu-allot-details"></div></div>
+          <div class="card"><div class="card-hdr"><span class="card-title">Hall Ticket</span></div><div class="card-body" id="stu-ht-actions"></div></div>
+        </div>
+      </div>
+
+      <!-- ====== STUDENT HALL TICKET ====== -->
+      <div class="section-page" id="page-stu-hall-ticket">
+        <div class="page-hdr"><div><div class="page-hdr-title">Hall Ticket</div><div class="page-hdr-sub">Official exam admission document</div></div><button class="btn btn-ghost btn-sm" onclick="printStudentHallTicket()">🖨 Print / Download</button></div>
+        <div style="max-width:600px" id="stu-ht-wrap"></div>
+      </div>
+
+      <!-- ====== STUDENT SCHEDULE ====== -->
+      <div class="section-page" id="page-stu-schedule">
+        <div class="page-hdr"><div><div class="page-hdr-title">Exam Schedule</div><div class="page-hdr-sub">Your complete examination timetable</div></div></div>
+        <div class="card"><div class="tbl-wrap"><table class="data-tbl"><thead><tr><th>Date</th><th>Day</th><th>Subject</th><th>Subject Code</th><th>Time</th><th>Room</th><th>Seat</th></tr></thead><tbody id="stu-schedule-tbody"></tbody></table></div></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ===================================================
+     MODALS
+=================================================== -->
+<!-- Add Student -->
+<div class="modal-ov" id="modal-add-student">
+  <div class="modal">
+    <div class="modal-hdr"><span class="modal-title">Add New Student</span><button class="modal-close" onclick="closeModal('modal-add-student')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="frow"><div class="fgrp"><label class="flabel">First Name *</label><input type="text" class="finput" id="ns-fname" placeholder="Arjun"/></div><div class="fgrp"><label class="flabel">Last Name</label><input type="text" class="finput" id="ns-lname" placeholder="Sharma"/></div></div>
+      <div class="fgrp"><label class="flabel">Roll Number *</label><input type="text" class="finput" id="ns-roll" placeholder="22CSE001" style="font-family:var(--mono);text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"/></div>
+      <div class="fgrp"><label class="flabel">Email</label><input type="email" class="finput" id="ns-email" placeholder="student@university.edu"/></div>
+      <div class="frow"><div class="fgrp"><label class="flabel">Department *</label><select class="finput fselect" id="ns-dept"><option value="">Select</option><option>CSE</option><option>ECE</option><option>ME</option><option>CE</option><option>MBA</option><option>IT</option><option>EEE</option></select></div><div class="fgrp"><label class="flabel">Year *</label><select class="finput fselect" id="ns-year"><option value="">Select</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option></select></div></div>
+      <div class="fgrp"><label class="flabel">Exam Subject</label><input type="text" class="finput" id="ns-subject" placeholder="e.g. Data Structures"/></div>
+      <div class="fgrp"><label class="flabel">Login Password *</label><input type="text" class="finput" id="ns-password" placeholder="Set login password for this student"/><div style="font-size:11px;color:var(--ink3);margin-top:3px">Student will use Roll No + this password to login</div></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-add-student')">Cancel</button><button class="btn btn-accent btn-sm" onclick="saveStudent()">Add Student</button></div>
+  </div>
+</div>
+<!-- Edit Student -->
+<div class="modal-ov" id="modal-edit-student">
+  <div class="modal">
+    <div class="modal-hdr"><span class="modal-title">Edit Student</span><button class="modal-close" onclick="closeModal('modal-edit-student')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-stu-id"/>
+      <div class="frow"><div class="fgrp"><label class="flabel">First Name</label><input type="text" class="finput" id="edit-fname"/></div><div class="fgrp"><label class="flabel">Last Name</label><input type="text" class="finput" id="edit-lname"/></div></div>
+      <div class="fgrp"><label class="flabel">Roll Number</label><input type="text" class="finput" id="edit-roll" style="font-family:var(--mono)"/></div>
+      <div class="fgrp"><label class="flabel">Email</label><input type="email" class="finput" id="edit-email"/></div>
+      <div class="frow"><div class="fgrp"><label class="flabel">Department</label><select class="finput fselect" id="edit-dept"><option value="">Select</option><option>CSE</option><option>ECE</option><option>ME</option><option>CE</option><option>MBA</option><option>IT</option><option>EEE</option></select></div><div class="fgrp"><label class="flabel">Year</label><select class="finput fselect" id="edit-year"><option value="">Select</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option></select></div></div>
+      <div class="fgrp"><label class="flabel">Exam Subject</label><input type="text" class="finput" id="edit-subject"/></div>
+      <div class="fgrp"><label class="flabel">New Password</label><input type="text" class="finput" id="edit-password" placeholder="Leave blank to keep current password"/></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-edit-student')">Cancel</button><button class="btn btn-accent btn-sm" onclick="updateStudent()">Save Changes</button></div>
+  </div>
+</div>
+<!-- Add Room -->
+<div class="modal-ov" id="modal-add-room">
+  <div class="modal">
+    <div class="modal-hdr"><span class="modal-title">Add Exam Room</span><button class="modal-close" onclick="closeModal('modal-add-room')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="fgrp"><label class="flabel">Room Name *</label><input type="text" class="finput" id="nr-name" placeholder="Room 101, Block A"/></div>
+      <div class="frow"><div class="fgrp"><label class="flabel">Block/Building</label><input type="text" class="finput" id="nr-block" placeholder="Block A"/></div><div class="fgrp"><label class="flabel">Floor</label><input type="text" class="finput" id="nr-floor" placeholder="Ground Floor"/></div></div>
+      <div class="frow"><div class="fgrp"><label class="flabel">Rows *</label><input type="number" class="finput" id="nr-rows" value="5" min="1" max="20" oninput="updateCapPreview()"/></div><div class="fgrp"><label class="flabel">Columns *</label><input type="number" class="finput" id="nr-cols" value="6" min="1" max="20" oninput="updateCapPreview()"/></div></div>
+      <div style="font-size:12px;color:var(--ink3);margin-top:-.5rem">Capacity: <span id="nr-cap-preview">30</span> seats</div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-add-room')">Cancel</button><button class="btn btn-accent btn-sm" onclick="saveRoom()">Add Room</button></div>
+  </div>
+</div>
+<!-- Import Students (CSV + Excel) -->
+<div class="modal-ov" id="modal-import">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-hdr"><span class="modal-title">📥 Import Students from File</span><button class="modal-close" onclick="closeModal('modal-import')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <!-- Format tabs -->
+      <div style="display:flex;gap:6px;margin-bottom:1rem">
+        <button id="imp-tab-csv" class="btn btn-accent btn-sm" onclick="switchImportTab('csv')" style="flex:1;justify-content:center">📄 CSV File</button>
+        <button id="imp-tab-excel" class="btn btn-ghost btn-sm" onclick="switchImportTab('excel')" style="flex:1;justify-content:center">📊 Excel (.xlsx)</button>
+      </div>
+      <!-- Info box -->
+      <div style="background:var(--blue-bg);border:1px solid rgba(26,95,191,.18);border-radius:var(--r-md);padding:13px;font-size:12.5px;color:var(--blue);margin-bottom:1rem;line-height:1.7">
+        <strong>Required columns:</strong> <code style="font-family:var(--mono);font-size:11px">fname, roll, dept, year, password</code><br/>
+        <strong>Optional:</strong> <code style="font-family:var(--mono);font-size:11px">lname, email, subject</code><br/>
+        <span style="font-size:11.5px;opacity:.85">Column headers are case-insensitive. Download the sample to see the exact format.</span>
+      </div>
+      <!-- Drag-and-drop zone -->
+      <div id="imp-drop-zone" style="border:2px dashed var(--border2);border-radius:var(--r-lg);padding:2rem;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg2);margin-bottom:.75rem"
+           onclick="document.getElementById('import-file-input').click()"
+           ondragover="event.preventDefault();this.style.borderColor='var(--accent)';this.style.background='var(--accent-bg)'"
+           ondragleave="this.style.borderColor='var(--border2)';this.style.background='var(--bg2)'"
+           ondrop="handleImportDrop(event)">
+        <div style="font-size:2rem;margin-bottom:.4rem">📂</div>
+        <div style="font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:.25rem">Drag & drop your file here</div>
+        <div style="font-size:12px;color:var(--ink3)" id="imp-drop-hint">or click to browse — CSV or Excel (.xlsx) supported</div>
+      </div>
+      <input type="file" id="import-file-input" accept=".csv,.xlsx,.xls" style="display:none" onchange="handleImportFile(this)"/>
+      <!-- Preview table -->
+      <div id="imp-preview-wrap" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem">
+          <div style="font-size:12.5px;font-weight:600;color:var(--ink)" id="imp-preview-label">0 rows detected</div>
+          <button class="btn btn-ghost btn-sm" style="font-size:11px" onclick="clearImportPreview()">✕ Clear</button>
+        </div>
+        <div style="max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--r-md)">
+          <table class="data-tbl" style="font-size:11.5px" id="imp-preview-table"><thead></thead><tbody></tbody></table>
+        </div>
+        <div id="imp-validation-summary" style="margin-top:.6rem;font-size:12px"></div>
+      </div>
+      <!-- Download samples -->
+      <div style="display:flex;gap:8px;margin-top:.75rem;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="downloadSampleCSV()">↓ Sample CSV</button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadSampleExcel()">↓ Sample Excel</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-import')">Cancel</button>
+      <button class="btn btn-accent btn-sm" id="import-btn" onclick="importStudents()" disabled>Import Students</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hall Ticket Designer -->
+<div class="modal-ov" id="modal-ht-designer">
+  <div class="modal" style="max-width:900px;max-height:92vh">
+    <div class="modal-hdr">
+      <span class="modal-title">🎨 Hall Ticket Designer</span>
+      <div style="display:flex;gap:6px;margin-left:auto;margin-right:10px">
+        <button class="btn btn-ghost btn-sm" onclick="resetHTDesign()">↺ Reset</button>
+        <button class="btn btn-accent btn-sm" onclick="saveHTDesign()">💾 Save Design</button>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-ht-designer')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body" style="display:grid;grid-template-columns:280px 1fr;gap:1.25rem;padding:1.25rem;max-height:78vh;overflow:hidden">
+      <!-- Controls Panel -->
+      <div style="overflow-y:auto;padding-right:4px">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin-bottom:.6rem">Institution</div>
+        <div class="fgrp"><label class="flabel">Institution Name</label><input type="text" class="finput" id="htd-inst-name" value="University of Technology" oninput="livePreviewHT()"/></div>
+        <div class="fgrp"><label class="flabel">Sub-heading / Tagline</label><input type="text" class="finput" id="htd-inst-sub" value="University Examination Hall" oninput="livePreviewHT()"/></div>
+        <div class="fgrp"><label class="flabel">Exam Title</label><input type="text" class="finput" id="htd-exam-title" value="HALL ADMISSION TICKET" oninput="livePreviewHT()"/></div>
+
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin:.9rem 0 .6rem">Colors & Theme</div>
+        <div class="frow">
+          <div class="fgrp"><label class="flabel">Header BG</label><input type="color" class="finput" id="htd-header-bg" value="#1a1a2e" style="height:38px;padding:4px" oninput="livePreviewHT()"/></div>
+          <div class="fgrp"><label class="flabel">Accent Color</label><input type="color" class="finput" id="htd-accent" value="#c85a1e" style="height:38px;padding:4px" oninput="livePreviewHT()"/></div>
+        </div>
+        <div class="frow">
+          <div class="fgrp"><label class="flabel">Body BG</label><input type="color" class="finput" id="htd-body-bg" value="#ffffff" style="height:38px;padding:4px" oninput="livePreviewHT()"/></div>
+          <div class="fgrp"><label class="flabel">Text Color</label><input type="color" class="finput" id="htd-text-color" value="#0f172a" style="height:38px;padding:4px" oninput="livePreviewHT()"/></div>
+        </div>
+
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin:.9rem 0 .6rem">Layout Options</div>
+        <div class="fgrp"><label class="flabel">Border Style</label>
+          <select class="finput fselect" id="htd-border-style" oninput="livePreviewHT()">
+            <option value="solid">Solid</option><option value="double">Double</option><option value="dashed">Dashed</option><option value="none">None</option>
+          </select>
+        </div>
+        <div class="fgrp"><label class="flabel">Watermark Text</label><input type="text" class="finput" id="htd-watermark" placeholder="e.g. OFFICIAL, CONFIDENTIAL" oninput="livePreviewHT()"/></div>
+        <div class="fgrp" style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="htd-show-photo" checked onchange="livePreviewHT()" style="width:14px;height:14px;cursor:pointer"/>
+          <label class="flabel" style="margin:0;cursor:pointer" for="htd-show-photo">Show photo placeholder</label>
+        </div>
+        <div class="fgrp" style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="htd-show-barcode" checked onchange="livePreviewHT()" style="width:14px;height:14px;cursor:pointer"/>
+          <label class="flabel" style="margin:0;cursor:pointer" for="htd-show-barcode">Show barcode section</label>
+        </div>
+        <div class="fgrp" style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="htd-show-warning" checked onchange="livePreviewHT()" style="width:14px;height:14px;cursor:pointer"/>
+          <label class="flabel" style="margin:0;cursor:pointer" for="htd-show-warning">Show instructions/warning</label>
+        </div>
+
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin:.9rem 0 .6rem">Custom Warning Text</div>
+        <div class="fgrp"><textarea class="finput" id="htd-warning-text" rows="3" style="resize:vertical" oninput="livePreviewHT()">⚠ Carry this hall ticket and a valid photo ID to the examination hall. Mobile phones and electronic devices are strictly prohibited.</textarea></div>
+
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin:.9rem 0 .6rem">Quick Themes</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick="applyHTTheme('classic')" style="justify-content:center">🏛 Classic</button>
+          <button class="btn btn-ghost btn-sm" onclick="applyHTTheme('modern')" style="justify-content:center">⚡ Modern</button>
+          <button class="btn btn-ghost btn-sm" onclick="applyHTTheme('minimal')" style="justify-content:center">✦ Minimal</button>
+          <button class="btn btn-ghost btn-sm" onclick="applyHTTheme('dark')" style="justify-content:center">🌑 Dark</button>
+        </div>
+      </div>
+      <!-- Live Preview Panel -->
+      <div style="overflow-y:auto;background:var(--bg2);border-radius:var(--r-lg);padding:1rem;display:flex;flex-direction:column;gap:.5rem">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin-bottom:.4rem">Live Preview</div>
+        <div id="htd-live-preview" style="transform:scale(0.88);transform-origin:top center;min-height:380px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hall Ticket Preview -->
+<div class="modal-ov" id="modal-ht-preview">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-hdr"><span class="modal-title">Hall Ticket Preview</span>
+      <div style="margin-left:auto;margin-right:10px;display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="openModal('modal-ht-designer')" title="Design Hall Ticket">🎨 Design</button>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-ht-preview')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body" id="ht-preview-body"></div>
+    <div class="modal-footer"><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-ht-preview')">Close</button><button class="btn btn-accent btn-sm" onclick="printPreviewHT()">🖨 Print</button></div>
+  </div>
+</div>
+<!-- SQL Schema Modal -->
+<div class="modal-ov" id="modal-sql-schema">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-hdr"><span class="modal-title">SQL Database Schema</span><button class="modal-close" onclick="closeModal('modal-sql-schema')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body"><pre class="sql-code" id="schema-pre"></pre></div>
+    <div class="modal-footer"><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-sql-schema')">Close</button></div>
+  </div>
+</div>
+
+<!-- ===================================================
+     JAVASCRIPT – PGlite SQL Backend
+=================================================== -->
+<script type="module">
+import { PGlite } from 'https://cdn.jsdelivr.net/npm/@electric-sql/pglite/dist/index.js';
+
+// ────────────────────────────────────────────────
+// DB SCHEMA
+// ────────────────────────────────────────────────
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS admins (
+  id          SERIAL PRIMARY KEY,
+  fname       TEXT NOT NULL,
+  lname       TEXT,
+  email       TEXT UNIQUE NOT NULL,
+  password    TEXT NOT NULL,
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS students (
+  id          SERIAL PRIMARY KEY,
+  fname       TEXT NOT NULL,
+  lname       TEXT,
+  roll        TEXT UNIQUE NOT NULL,
+  email       TEXT,
+  dept        TEXT NOT NULL,
+  year        TEXT NOT NULL,
+  subject     TEXT,
+  password    TEXT NOT NULL,
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  created_by  INTEGER REFERENCES admins(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS rooms (
+  id          SERIAL PRIMARY KEY,
+  name        TEXT UNIQUE NOT NULL,
+  block       TEXT,
+  floor       TEXT,
+  rows        INTEGER NOT NULL DEFAULT 5,
+  cols        INTEGER NOT NULL DEFAULT 6,
+  capacity    INTEGER NOT NULL DEFAULT 30,
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  created_by  INTEGER REFERENCES admins(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS allotments (
+  id          SERIAL PRIMARY KEY,
+  student_id  INTEGER UNIQUE REFERENCES students(id) ON DELETE CASCADE,
+  room_id     INTEGER REFERENCES rooms(id) ON DELETE SET NULL,
+  seat_code   TEXT NOT NULL,
+  subject     TEXT,
+  exam_date   DATE,
+  exam_time   TIME,
+  status      TEXT NOT NULL DEFAULT 'Allotted',
+  allotted_by INTEGER REFERENCES admins(id) ON DELETE SET NULL,
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS admin_log (
+  id          SERIAL PRIMARY KEY,
+  admin_id    INTEGER REFERENCES admins(id) ON DELETE SET NULL,
+  admin_name  TEXT,
+  action      TEXT NOT NULL,
+  details     TEXT,
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS student_log (
+  id          SERIAL PRIMARY KEY,
+  student_id  INTEGER REFERENCES students(id) ON DELETE SET NULL,
+  roll        TEXT,
+  student_name TEXT,
+  action      TEXT NOT NULL,
+  details     TEXT,
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+`;
+
+const SCHEMA_DISPLAY = `-- ═══════════════════════════════════════
+-- ExamSeat Pro — SQL Schema
+-- Browser-native PostgreSQL via PGlite
+-- ═══════════════════════════════════════
+
+-- Admin accounts
+CREATE TABLE admins (
+  id         SERIAL PRIMARY KEY,
+  fname      TEXT NOT NULL,
+  lname      TEXT,
+  email      TEXT UNIQUE NOT NULL,
+  password   TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Student records (created by admin)
+CREATE TABLE students (
+  id         SERIAL PRIMARY KEY,
+  fname      TEXT NOT NULL,
+  lname      TEXT,
+  roll       TEXT UNIQUE NOT NULL,  -- used as login username
+  email      TEXT,
+  dept       TEXT NOT NULL,
+  year       TEXT NOT NULL,
+  subject    TEXT,
+  password   TEXT NOT NULL,         -- set by admin; used for student login
+  created_at TIMESTAMPTZ DEFAULT now(),
+  created_by INTEGER REFERENCES admins(id)
+);
+
+-- Exam halls / class table
+CREATE TABLE rooms (
+  id         SERIAL PRIMARY KEY,
+  name       TEXT UNIQUE NOT NULL,
+  block      TEXT,
+  floor      TEXT,
+  rows       INTEGER NOT NULL DEFAULT 5,
+  cols       INTEGER NOT NULL DEFAULT 6,
+  capacity   INTEGER NOT NULL DEFAULT 30,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  created_by INTEGER REFERENCES admins(id)
+);
+
+-- Seat allocation table
+CREATE TABLE allotments (
+  id         SERIAL PRIMARY KEY,
+  student_id INTEGER UNIQUE REFERENCES students(id) ON DELETE CASCADE,
+  room_id    INTEGER REFERENCES rooms(id) ON DELETE SET NULL,
+  seat_code  TEXT NOT NULL,    -- e.g. "A3", "C5"
+  subject    TEXT,
+  exam_date  DATE,
+  exam_time  TIME,
+  status     TEXT DEFAULT 'Allotted',
+  allotted_by INTEGER REFERENCES admins(id),
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Admin audit log
+CREATE TABLE admin_log (
+  id         SERIAL PRIMARY KEY,
+  admin_id   INTEGER REFERENCES admins(id),
+  admin_name TEXT,
+  action     TEXT NOT NULL,
+  details    TEXT,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Student activity log
+CREATE TABLE student_log (
+  id           SERIAL PRIMARY KEY,
+  student_id   INTEGER REFERENCES students(id),
+  roll         TEXT,
+  student_name TEXT,
+  action       TEXT NOT NULL,
+  details      TEXT,
+  created_at   TIMESTAMPTZ DEFAULT now()
+);`;
+
+// ────────────────────────────────────────────────
+// SESSION
+// ────────────────────────────────────────────────
+let db;
+const SESSION = { role: null, adminId: null, adminName: '', studentId: null, studentData: null };
+
+// ────────────────────────────────────────────────
+// INIT DB
+// ────────────────────────────────────────────────
+async function initDB() {
+  setBootMsg('Loading PGlite (PostgreSQL in browser)…');
+  try {
+    db = await PGlite.create('idb://examseat-pro-v1');
+    setBootMsg('Creating SQL tables…');
+    await db.exec(SCHEMA);
+    setBootMsg('Database ready!');
+  } catch(e) {
+    setBootMsg('Falling back to in-memory DB…');
+    db = await PGlite.create();
+    await db.exec(SCHEMA);
+  }
+  document.getElementById('schema-pre').textContent = SCHEMA_DISPLAY;
+  await delay(300);
+  document.getElementById('db-boot').classList.add('hidden');
+  initTheme();
+  initReveal();
+  showLanding();
+}
+function setBootMsg(m){ document.getElementById('boot-msg').textContent = m; }
+
+// ────────────────────────────────────────────────
+// SQL HELPERS
+// ────────────────────────────────────────────────
+async function q(sql, p=[]) {
+  try { return await db.query(sql, p); }
+  catch(e) { console.error('[SQL]', e.message, '\n', sql); throw e; }
+}
+async function adminLog(action, details='') {
+  try { await q('INSERT INTO admin_log(admin_id,admin_name,action,details) VALUES($1,$2,$3,$4)', [SESSION.adminId, SESSION.adminName, action, details]); } catch(e){}
+}
+async function studentLog(action, details='') {
+  const s = SESSION.studentData;
+  try { await q('INSERT INTO student_log(student_id,roll,student_name,action,details) VALUES($1,$2,$3,$4,$5)', [SESSION.studentId, s?.roll||'', s?.fname+' '+(s?.lname||'')||'', action, details]); } catch(e){}
+}
+
+// ────────────────────────────────────────────────
+// PAGE SWITCHING
+// ────────────────────────────────────────────────
+function showLanding(){ setPg('landing'); }
+function showAuth()   { setPg('auth-page'); }
+function showApp()    { setPg('app'); }
+function setPg(id)    { document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+window.showLanding = showLanding;
+window.showAuth    = showAuth;
+window.openSchemaModal = ()=>openModal('modal-sql-schema');
+
+async function navTo(pageId, el) {
+  document.querySelectorAll('.section-page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('page-'+pageId)?.classList.add('on');
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('on'));
+  el?.classList.add('on');
+  document.getElementById('page-title-label').textContent = el?.dataset.label || pageId;
+  const map = {
+    dashboard:       renderDashboard,
+    students:        renderStudentsTable,
+    rooms:           renderRoomsGrid,
+    allotment:       renderAllotmentTable,
+    seatmap:         renderSeatmapRoomSelect,
+    'hall-tickets':  renderHallTicketList,
+    'audit-logs':    renderAuditLogs,
+    'stu-dashboard': renderStudentDashboard,
+    'stu-hall-ticket': renderStudentHallTicket,
+    'stu-schedule':  renderStudentSchedule,
+    reports:         ()=>{},
+    'sql-console':   ()=>{},
+  };
+  await map[pageId]?.();
+  if(window.innerWidth<=768) document.getElementById('sidebar').classList.remove('mobile-open');
+}
+window.navTo = navTo;
+window.toggleSidebar = ()=>{
+  const sb=document.getElementById('sidebar');
+  if(window.innerWidth<=768) sb.classList.toggle('mobile-open');
+  else sb.classList.toggle('closed');
+};
+
+// ────────────────────────────────────────────────
+// THEME
+// ────────────────────────────────────────────────
+function initTheme(){ const t=localStorage.getItem('esp-theme')||'light'; document.documentElement.dataset.theme=t; applyThemeIcons(t); }
+window.toggleTheme = ()=>{
+  const next = document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=next;
+  localStorage.setItem('esp-theme',next);
+  applyThemeIcons(next);
+};
+function applyThemeIcons(t){
+  ['theme-ic-sun','app-theme-sun'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display=t==='dark'?'none':'block';});
+  ['theme-ic-moon','app-theme-moon'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display=t==='dark'?'block':'none';});
+}
+
+// ────────────────────────────────────────────────
+// AUTH
+// ────────────────────────────────────────────────
+window.switchRole = role=>{
+  document.getElementById('login-role').value=role;
+  document.getElementById('admin-fields').style.display=role==='admin'?'block':'none';
+  document.getElementById('student-fields').style.display=role==='student'?'block':'none';
+  document.getElementById('login-switch').style.display=role==='admin'?'block':'none';
+  document.getElementById('role-tab-admin').classList.toggle('on',role==='admin');
+  document.getElementById('role-tab-student').classList.toggle('on',role==='student');
+};
+window.switchAuthTab = tab=>{
+  document.getElementById('login-form').style.display=tab==='login'?'block':'none';
+  document.getElementById('register-form').style.display=tab==='register'?'block':'none';
+};
+
+window.doLogin = async()=>{
+  const role=document.getElementById('login-role').value;
+  const btn=document.getElementById('login-btn');
+  btn.disabled=true; btn.textContent='Signing in…';
+  try {
+    if(role==='admin') await doAdminLogin();
+    else               await doStudentLogin();
+  } catch(e) { toast('Error: '+e.message,'error'); }
+  finally { btn.disabled=false; btn.textContent='Sign In'; }
+};
+
+async function doAdminLogin(){
+  const email=document.getElementById('login-email').value.trim();
+  const pass=document.getElementById('login-pass').value;
+  if(!email||pass.length<6){ toast('Enter valid email and password (min 6 chars)','error'); return; }
+  const r=await q('SELECT * FROM admins WHERE email=$1 AND password=$2',[email,pass]);
+  if(!r.rows.length){ toast('Invalid email or password','error'); return; }
+  const a=r.rows[0];
+  SESSION.role='admin'; SESSION.adminId=a.id; SESSION.adminName=a.fname+' '+(a.lname||'');
+  document.getElementById('user-avatar').textContent=(a.fname[0]+(a.lname?.[0]||'')).toUpperCase();
+  document.getElementById('admin-sidebar').style.display='block';
+  document.getElementById('student-sidebar').style.display='none';
+  showApp();
+  await navTo('dashboard', document.querySelector('[data-label="Dashboard"]'));
+  await updateSidebarBadges();
+  await adminLog('LOGIN',`Admin "${email}" signed in`);
+  toast(`Welcome back, ${a.fname}!`,'success');
+}
+
+async function doStudentLogin(){
+  const roll=document.getElementById('login-roll').value.trim().toUpperCase();
+  const pass=document.getElementById('login-student-pass').value;
+  if(!roll){ toast('Enter your roll number','error'); return; }
+  // Fetch student with allotment info
+  const r=await q(`
+    SELECT s.*, a.seat_code, a.room_id, a.subject AS allot_subject, a.exam_date, a.exam_time,
+           rm.name AS room_name
+    FROM students s
+    LEFT JOIN allotments a ON s.id=a.student_id
+    LEFT JOIN rooms rm ON a.room_id=rm.id
+    WHERE s.roll=$1`,[roll]);
+  if(!r.rows.length){ toast(`No student found with roll number ${roll}. Contact your admin.`,'error'); return; }
+  const s=r.rows[0];
+  if(s.password!==pass){ toast('Incorrect password. Contact your admin.','error'); return; }
+  if(!s.seat_code){ toast('Your seat has not been allotted yet. Contact your admin.','warning'); return; }
+  SESSION.role='student'; SESSION.studentId=s.id; SESSION.studentData=s;
+  document.getElementById('user-avatar').textContent=(s.fname[0]+(s.lname?.[0]||'')).toUpperCase();
+  document.getElementById('admin-sidebar').style.display='none';
+  document.getElementById('student-sidebar').style.display='block';
+  showApp();
+  await navTo('stu-dashboard', document.querySelector('#student-sidebar .sb-item'));
+  await studentLog('LOGIN',`Logged in from student portal`);
+  toast(`Welcome, ${s.fname}!`,'success');
+}
+
+window.doRegister = async()=>{
+  const fname=document.getElementById('reg-fname').value.trim();
+  const lname=document.getElementById('reg-lname').value.trim();
+  const email=document.getElementById('reg-email').value.trim();
+  const pass=document.getElementById('reg-pass').value;
+  const conf=document.getElementById('reg-confirm').value;
+  if(!fname||!email){ toast('Fill required fields','error'); return; }
+  if(pass.length<6){ toast('Password must be at least 6 characters','error'); return; }
+  if(pass!==conf){ toast('Passwords do not match','error'); return; }
+  try {
+    const r=await q('INSERT INTO admins(fname,lname,email,password) VALUES($1,$2,$3,$4) RETURNING *',[fname,lname||null,email,pass]);
+    const a=r.rows[0];
+    SESSION.role='admin'; SESSION.adminId=a.id; SESSION.adminName=fname+' '+lname;
+    document.getElementById('user-avatar').textContent=(fname[0]+(lname[0]||'')).toUpperCase();
+    document.getElementById('admin-sidebar').style.display='block';
+    document.getElementById('student-sidebar').style.display='none';
+    showApp();
+    await navTo('dashboard', document.querySelector('[data-label="Dashboard"]'));
+    await updateSidebarBadges();
+    await adminLog('REGISTER',`New admin account created for "${email}"`);
+    toast(`Account created! Welcome, ${fname}!`,'success');
+  } catch(e){
+    if(e.message.includes('unique')||e.message.includes('duplicate')) toast('Email already registered','error');
+    else toast('Registration failed: '+e.message,'error');
+  }
+};
+
+window.doLogout = async()=>{
+  if(SESSION.role==='admin') await adminLog('LOGOUT','Admin signed out');
+  if(SESSION.role==='student') await studentLog('LOGOUT','Student signed out');
+  Object.assign(SESSION,{role:null,adminId:null,adminName:'',studentId:null,studentData:null});
+  showLanding();
+  toast('Signed out','info');
+};
+
+// ────────────────────────────────────────────────
+// DASHBOARD
+// ────────────────────────────────────────────────
+async function renderDashboard(){
+  // Stats from SQL
+  const [stuR,roomR,allotR,actR] = await Promise.all([
+    q('SELECT COUNT(*) AS n FROM students'),
+    q('SELECT COUNT(*) AS n FROM rooms'),
+    q('SELECT COUNT(*) AS n FROM allotments'),
+    q('SELECT al.*,a.fname||COALESCE(\' \'||a.lname,\'\') AS actor FROM admin_log al LEFT JOIN admins a ON al.admin_id=a.id ORDER BY al.created_at DESC LIMIT 8'),
+  ]);
+  const total=+stuR.rows[0].n, rooms=+roomR.rows[0].n, allotted=+allotR.rows[0].n;
+  const pending=total-allotted, pct=total>0?Math.round(allotted/total*100):0;
+  const capR=await q('SELECT COALESCE(SUM(capacity),0) AS c FROM rooms');
+  const cap=+capR.rows[0].c;
+
+  document.getElementById('dash-stats').innerHTML=`
+    <div class="stat-card stat-card-accent anim-up"><div class="stat-icon" style="background:var(--accent-bg)">👥</div><div class="stat-val">${total}</div><div class="stat-lbl">Total Students</div><div class="stat-delta delta-neutral">${rooms} rooms</div></div>
+    <div class="stat-card stat-card-green anim-up d1"><div class="stat-icon" style="background:var(--green-bg)">✅</div><div class="stat-val">${allotted}</div><div class="stat-lbl">Seats Allotted</div><div class="stat-delta delta-up">${pct}% complete</div></div>
+    <div class="stat-card stat-card-yellow anim-up d2"><div class="stat-icon" style="background:var(--yellow-bg)">⏳</div><div class="stat-val">${pending}</div><div class="stat-lbl">Pending</div><div class="stat-delta delta-neutral">Need assignment</div></div>
+    <div class="stat-card stat-card-blue anim-up d3"><div class="stat-icon" style="background:var(--blue-bg)">🏫</div><div class="stat-val">${cap}</div><div class="stat-lbl">Total Capacity</div><div class="stat-delta delta-neutral">Across ${rooms} rooms</div></div>`;
+
+  // Room chart
+  const rmChartR=await q('SELECT r.name, r.capacity, COUNT(a.id) AS occ FROM rooms r LEFT JOIN allotments a ON r.id=a.room_id GROUP BY r.id ORDER BY r.name');
+  let rc='<div class="chart-bar-wrap">';
+  rmChartR.rows.forEach(r=>{
+    const occ=+r.occ, c=+r.capacity, p=c>0?Math.round(occ/c*100):0, h=Math.max(4,Math.round(p*.7));
+    const col=p>75?'var(--accent)':p>40?'var(--blue)':'var(--green)';
+    rc+=`<div class="chart-bar-item"><div class="chart-bar-val">${occ}</div><div class="chart-bar" style="height:${h}px;background:${col}" title="${r.name}: ${occ}/${c}"></div><div class="chart-bar-label">${r.name.replace('Room ','R').replace('Lab ','L').slice(0,6)}</div></div>`;
+  });
+  rc+='</div>';
+  document.getElementById('dash-room-chart').innerHTML=rc||'<div style="color:var(--ink3);font-size:12.5px">No rooms yet</div>';
+
+  // Donut
+  const r2=32,circ=2*Math.PI*r2,filled=circ*(pct/100),gap=circ-filled;
+  document.getElementById('dash-allot-chart').innerHTML=`
+    <div style="display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap">
+      <div class="donut-wrap" style="width:90px;height:90px">
+        <svg width="90" height="90" viewBox="0 0 90 90"><circle cx="45" cy="45" r="${r2}" fill="none" stroke="var(--bg3)" stroke-width="8"/><circle cx="45" cy="45" r="${r2}" fill="none" stroke="var(--accent)" stroke-width="8" stroke-dasharray="${filled.toFixed(2)} ${gap.toFixed(2)}" stroke-linecap="round"/></svg>
+        <div class="donut-center"><div class="donut-pct">${pct}%</div><div class="donut-sub">allotted</div></div>
+      </div>
+      <div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px"><div style="width:10px;height:10px;background:var(--accent);border-radius:2px"></div><span style="font-size:12.5px;color:var(--ink2)">Allotted <strong>${allotted}</strong></span></div>
+          <div style="display:flex;align-items:center;gap:8px"><div style="width:10px;height:10px;background:var(--bg3);border-radius:2px"></div><span style="font-size:12.5px;color:var(--ink2)">Pending <strong>${pending}</strong></span></div>
+        </div>
+        <div style="margin-top:1rem"><div class="prog-bar" style="width:160px"><div class="prog-fill" style="width:${pct}%;background:var(--accent)"></div></div><div style="font-size:11px;color:var(--ink3);margin-top:4px">${allotted} of ${total} students</div></div>
+      </div>
+    </div>`;
+
+  // Activity
+  document.getElementById('dash-activity').innerHTML=actR.rows.map(l=>`
+    <div class="activity-item">
+      <div class="activity-dot" style="background:${l.action.includes('DELETE')||l.action.includes('CLEAR')?'var(--red)':l.action.includes('ADD')||l.action.includes('ALLOT')?'var(--green)':l.action.includes('LOGIN')?'var(--blue)':'var(--accent)'}"></div>
+      <div class="activity-text"><strong>${l.action}</strong>${l.details?' — '+l.details.slice(0,60):''}</div>
+      <div class="activity-time">${fmtDateTime(l.created_at)}</div>
+    </div>`).join('')||'<div style="color:var(--ink3);font-size:12.5px">No activity yet</div>';
+  document.getElementById('dash-act-count').textContent=actR.rows.length+' recent';
+
+  // Dept chart
+  const deptR=await q('SELECT s.dept, COUNT(s.id) AS total, COUNT(a.id) AS allotted FROM students s LEFT JOIN allotments a ON s.id=a.student_id GROUP BY s.dept ORDER BY total DESC');
+  const cols=['var(--blue)','var(--green)','var(--accent)','var(--yellow)','var(--red)','var(--blue)'];
+  let dh='<div style="display:flex;flex-direction:column;gap:8px">';
+  deptR.rows.forEach((d,i)=>{
+    const p=+d.total>0?Math.round(+d.allotted/+d.total*100):0;
+    dh+=`<div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-bottom:3px"><span style="font-family:var(--display);font-weight:600">${d.dept}</span><span>${d.allotted}/${d.total}</span></div><div class="prog-bar"><div class="prog-fill" style="width:${p}%;background:${cols[i%cols.length]}"></div></div></div>`;
+  });
+  dh+='</div>';
+  document.getElementById('dash-dept-chart').innerHTML=dh||'<div style="color:var(--ink3);font-size:12.5px">No students yet</div>';
+}
+
+// ────────────────────────────────────────────────
+// STUDENTS
+// ────────────────────────────────────────────────
+async function renderStudentsTable(){
+  const search=(document.getElementById('stu-search')?.value||'').toLowerCase();
+  const deptF=document.getElementById('stu-dept-filter')?.value||'';
+  const statF=document.getElementById('stu-status-filter')?.value||'';
+
+  let sql=`SELECT s.*, CASE WHEN a.id IS NOT NULL THEN 'Allotted' ELSE 'Pending' END AS status,
+    a.seat_code, rm.name AS room_name
+    FROM students s LEFT JOIN allotments a ON s.id=a.student_id LEFT JOIN rooms rm ON a.room_id=rm.id WHERE 1=1`;
+  const params=[]; let pi=1;
+  if(search){ sql+=` AND (LOWER(s.fname||' '||COALESCE(s.lname,'')) LIKE $${pi} OR LOWER(s.roll) LIKE $${pi})`; params.push('%'+search+'%'); pi++; }
+  if(deptF){ sql+=` AND s.dept=$${pi}`; params.push(deptF); pi++; }
+  if(statF==='Allotted') sql+=` AND a.id IS NOT NULL`;
+  if(statF==='Pending')  sql+=` AND a.id IS NULL`;
+  sql+=' ORDER BY s.created_at DESC';
+
+  const r=await q(sql,params);
+  document.getElementById('stu-count-label').textContent=r.rows.length+' student'+(r.rows.length!==1?'s':'');
+  document.getElementById('sb-student-count').textContent=r.rows.length;
+
+  document.getElementById('students-tbody').innerHTML=r.rows.map((s,i)=>`
+    <tr>
+      <td style="color:var(--ink3);font-family:var(--mono)">${i+1}</td>
+      <td><strong>${s.fname} ${s.lname||''}</strong></td>
+      <td style="font-family:var(--mono);font-size:12px">${s.roll}</td>
+      <td><span class="badge badge-blue">${s.dept}</span></td>
+      <td style="color:var(--ink2)">${s.year}</td>
+      <td style="color:var(--ink2);font-size:12px">${s.subject||'—'}</td>
+      <td><span class="badge ${s.status==='Allotted'?'badge-green':'badge-yellow'}">${s.status}</span></td>
+      <td style="font-size:12px;color:var(--ink2)">${s.room_name||'—'}</td>
+      <td style="font-family:var(--mono);font-weight:700;color:var(--accent)">${s.seat_code||'—'}</td>
+      <td><code style="font-family:var(--mono);font-size:11px;background:var(--bg2);padding:2px 6px;border-radius:3px;color:var(--ink2)">${s.password}</code></td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-ghost btn-icon" data-id="${s.id}" data-action="edit" title="Edit">✏️</button>
+          <button class="btn btn-ghost btn-icon" data-id="${s.id}" data-action="del" title="Delete">🗑️</button>
+          ${s.status==='Allotted'?`<button class="btn btn-ghost btn-icon" data-id="${s.id}" data-action="ht" title="Hall Ticket">🎫</button>`:''}
+        </div>
+      </td>
+    </tr>`).join('')||`<tr><td colspan="11" style="text-align:center;color:var(--ink3);padding:2rem">No students yet. Click "+ Add Student" to get started.</td></tr>`;
+
+  // Event delegation
+  document.getElementById('students-tbody').onclick=async e=>{
+    const btn=e.target.closest('[data-action]'); if(!btn) return;
+    const id=btn.dataset.id, act=btn.dataset.action;
+    if(act==='edit') await openEditStudentModal(id);
+    if(act==='del')  await deleteStudent(id);
+    if(act==='ht')   await previewHallTicket(id);
+  };
+}
+window.renderStudentsTable = renderStudentsTable;
+
+window.openAddStudentModal = ()=>openModal('modal-add-student');
+window.openImportModal = ()=>openModal('modal-import');
+
+window.saveStudent = async()=>{
+  const fname=document.getElementById('ns-fname').value.trim();
+  const lname=document.getElementById('ns-lname').value.trim();
+  const roll=document.getElementById('ns-roll').value.trim().toUpperCase();
+  const email=document.getElementById('ns-email').value.trim();
+  const dept=document.getElementById('ns-dept').value;
+  const year=document.getElementById('ns-year').value;
+  const subject=document.getElementById('ns-subject').value.trim();
+  const password=document.getElementById('ns-password').value.trim();
+  if(!fname||!roll||!dept||!year||!password){ toast('Fill all required fields (*)','error'); return; }
+  try {
+    await q('INSERT INTO students(fname,lname,roll,email,dept,year,subject,password,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+      [fname,lname||null,roll,email||null,dept,year,subject||null,password,SESSION.adminId]);
+    closeModal('modal-add-student');
+    ['ns-fname','ns-lname','ns-roll','ns-email','ns-subject','ns-password'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('ns-dept').value=''; document.getElementById('ns-year').value='';
+    await renderStudentsTable(); await updateSidebarBadges();
+    await adminLog('ADD_STUDENT',`Added: ${fname} ${lname} (${roll}), pass: ${password}`);
+    toast(`Student ${fname} added. Login: roll=${roll}, pass=${password}`,'success');
+  } catch(e){
+    if(e.message.includes('unique')) toast('Roll number already exists','error');
+    else toast('Failed: '+e.message,'error');
+  }
+};
+
+async function openEditStudentModal(id){
+  const r=await q('SELECT * FROM students WHERE id=$1',[id]);
+  if(!r.rows.length) return;
+  const s=r.rows[0];
+  document.getElementById('edit-stu-id').value=id;
+  document.getElementById('edit-fname').value=s.fname;
+  document.getElementById('edit-lname').value=s.lname||'';
+  document.getElementById('edit-roll').value=s.roll;
+  document.getElementById('edit-email').value=s.email||'';
+  document.getElementById('edit-dept').value=s.dept;
+  document.getElementById('edit-year').value=s.year;
+  document.getElementById('edit-subject').value=s.subject||'';
+  document.getElementById('edit-password').value='';
+  openModal('modal-edit-student');
+}
+
+window.updateStudent = async()=>{
+  const id=document.getElementById('edit-stu-id').value;
+  const fname=document.getElementById('edit-fname').value.trim();
+  const lname=document.getElementById('edit-lname').value.trim();
+  const roll=document.getElementById('edit-roll').value.trim().toUpperCase();
+  const email=document.getElementById('edit-email').value.trim();
+  const dept=document.getElementById('edit-dept').value;
+  const year=document.getElementById('edit-year').value;
+  const subject=document.getElementById('edit-subject').value.trim();
+  const newPass=document.getElementById('edit-password').value.trim();
+  try {
+    if(newPass){
+      await q('UPDATE students SET fname=$1,lname=$2,roll=$3,email=$4,dept=$5,year=$6,subject=$7,password=$8 WHERE id=$9',
+        [fname,lname||null,roll,email||null,dept,year,subject||null,newPass,id]);
+    } else {
+      await q('UPDATE students SET fname=$1,lname=$2,roll=$3,email=$4,dept=$5,year=$6,subject=$7 WHERE id=$8',
+        [fname,lname||null,roll,email||null,dept,year,subject||null,id]);
+    }
+    closeModal('modal-edit-student');
+    await renderStudentsTable();
+    await adminLog('EDIT_STUDENT',`Updated: ${fname} ${lname} (${roll})`);
+    toast('Student updated','success');
+  } catch(e){ toast('Update failed: '+e.message,'error'); }
+};
+
+async function deleteStudent(id){
+  const r=await q('SELECT fname,lname,roll FROM students WHERE id=$1',[id]);
+  if(!r.rows.length) return;
+  const s=r.rows[0];
+  if(!confirm(`Delete ${s.fname} ${s.lname||''} (${s.roll})? Their allotment will also be removed.`)) return;
+  await q('DELETE FROM students WHERE id=$1',[id]);
+  await renderStudentsTable(); await updateSidebarBadges();
+  await adminLog('DELETE_STUDENT',`Deleted: ${s.fname} (${s.roll})`);
+  toast('Student deleted','info');
+}
+
+// CSV Import
+let parsedCSVStudents=[];
+window.previewCSV = input=>{
+  const file=input.files[0]; if(!file) return;
+  const rdr=new FileReader();
+  rdr.onload=e=>{
+    const lines=e.target.result.split('\n').filter(l=>l.trim());
+    const hdr=lines[0].toLowerCase();
+    const data=hdr.includes('name')?lines.slice(1):lines;
+    parsedCSVStudents=data.map(line=>{
+      const p=line.split(',').map(x=>x.trim());
+      return {name:p[0]||'',roll:(p[1]||'').toUpperCase(),dept:p[2]||'CSE',year:p[3]||'1st Year',email:p[4]||'',subject:p[5]||'',password:p[6]||'student123'};
+    }).filter(s=>s.name&&s.roll);
+    document.getElementById('csv-preview').innerHTML=`<span style="color:var(--green)">✓ Found ${parsedCSVStudents.length} students ready to import</span>`;
+    document.getElementById('import-btn').disabled=parsedCSVStudents.length===0;
+  };
+  rdr.readAsText(file);
+};
+
+window.importCSV = async()=>{
+  let added=0;
+  for(const p of parsedCSVStudents){
+    try {
+      const parts=p.name.split(' ');
+      await q('INSERT INTO students(fname,lname,roll,email,dept,year,subject,password,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(roll) DO NOTHING',
+        [parts[0],parts.slice(1).join(' ')||null,p.roll,p.email||null,p.dept,p.year,p.subject||null,p.password,SESSION.adminId]);
+      added++;
+    } catch(e){}
+  }
+  closeModal('modal-import');
+  await renderStudentsTable(); await updateSidebarBadges();
+  await adminLog('IMPORT_CSV',`Imported ${added} students from CSV`);
+  toast(`Imported ${added} students`,'success');
+};
+
+window.downloadSampleCSV = ()=>{
+  const csv='Name,Roll,Department,Year,Email,Subject,Password\nArjun Sharma,22CSE001,CSE,3rd Year,arjun@uni.edu,Data Structures,arjun2025\nPriya Patel,22ECE001,ECE,2nd Year,priya@uni.edu,Digital Electronics,priya2025';
+  dlFile(csv,'sample_students.csv','text/csv');
+};
+
+// ────────────────────────────────────────────────
+// ROOMS
+// ────────────────────────────────────────────────
+async function renderRoomsGrid(){
+  const r=await q('SELECT rm.*, COUNT(a.id) AS occ FROM rooms rm LEFT JOIN allotments a ON rm.id=a.room_id GROUP BY rm.id ORDER BY rm.name');
+  document.getElementById('sb-room-count').textContent=r.rows.length;
+  const grid=document.getElementById('rooms-grid');
+  if(!r.rows.length){ grid.innerHTML='<div style="color:var(--ink3);font-size:13px;padding:1rem">No rooms yet. Click "+ Add Room" to get started.</div>'; return; }
+  grid.innerHTML=r.rows.map(rm=>{
+    const occ=+rm.occ,cap=+rm.capacity,pct=cap>0?Math.round(occ/cap*100):0;
+    return `<div class="card anim-up">
+      <div class="card-body">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.9rem">
+          <div><div style="font-family:var(--display);font-size:14px;font-weight:700">${rm.name}</div><div style="font-size:11.5px;color:var(--ink3);margin-top:2px">${rm.block||'—'} · ${rm.floor||'—'}</div></div>
+          <span class="badge ${pct>80?'badge-red':pct>40?'badge-yellow':'badge-green'}">${pct}% full</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:.9rem">
+          <div style="text-align:center;background:var(--bg2);padding:7px;border-radius:var(--r-sm)"><div style="font-family:var(--display);font-size:1.1rem;font-weight:700">${cap}</div><div style="font-size:10px;color:var(--ink3)">Capacity</div></div>
+          <div style="text-align:center;background:var(--blue-bg);padding:7px;border-radius:var(--r-sm)"><div style="font-family:var(--display);font-size:1.1rem;font-weight:700;color:var(--blue)">${occ}</div><div style="font-size:10px;color:var(--ink3)">Occupied</div></div>
+          <div style="text-align:center;background:var(--green-bg);padding:7px;border-radius:var(--r-sm)"><div style="font-family:var(--display);font-size:1.1rem;font-weight:700;color:var(--green)">${cap-occ}</div><div style="font-size:10px;color:var(--ink3)">Free</div></div>
+        </div>
+        <div class="prog-bar" style="margin-bottom:.9rem"><div class="prog-fill" style="width:${pct}%;background:${pct>80?'var(--red)':pct>40?'var(--yellow)':'var(--green)'}"></div></div>
+        <div style="display:flex;gap:6px">
+          <div style="flex:1;text-align:center;font-size:11.5px;color:var(--ink3);background:var(--bg2);padding:4px;border-radius:var(--r-sm)">${rm.rows}×${rm.cols} layout</div>
+          <button class="btn btn-ghost btn-sm" data-room-id="${rm.id}" data-action="viewmap">View Map</button>
+          <button class="btn btn-danger btn-sm btn-icon" data-room-id="${rm.id}" data-action="delroom">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  grid.onclick=async e=>{
+    const btn=e.target.closest('[data-action]'); if(!btn) return;
+    const id=btn.dataset.roomId, act=btn.dataset.action;
+    if(act==='viewmap') await jumpToSeatMap(id);
+    if(act==='delroom') await deleteRoom(id);
+  };
+}
+window.renderRoomsGrid = renderRoomsGrid;
+
+window.openAddRoomModal = ()=>{ updateCapPreview(); openModal('modal-add-room'); };
+window.updateCapPreview = ()=>{
+  const r=parseInt(document.getElementById('nr-rows')?.value)||0;
+  const c=parseInt(document.getElementById('nr-cols')?.value)||0;
+  const el=document.getElementById('nr-cap-preview'); if(el) el.textContent=r*c;
+};
+
+window.saveRoom = async()=>{
+  const name=document.getElementById('nr-name').value.trim();
+  const block=document.getElementById('nr-block').value.trim()||'Block A';
+  const floor=document.getElementById('nr-floor').value.trim()||'Ground Floor';
+  const rows=parseInt(document.getElementById('nr-rows').value)||5;
+  const cols=parseInt(document.getElementById('nr-cols').value)||6;
+  if(!name){ toast('Room name is required','error'); return; }
+  try {
+    await q('INSERT INTO rooms(name,block,floor,rows,cols,capacity,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)',
+      [name,block,floor,rows,cols,rows*cols,SESSION.adminId]);
+    closeModal('modal-add-room');
+    ['nr-name','nr-block','nr-floor'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('nr-rows').value=5; document.getElementById('nr-cols').value=6;
+    await renderRoomsGrid(); await updateSidebarBadges(); await renderSeatmapRoomSelect();
+    await adminLog('ADD_ROOM',`Added room "${name}" (${rows}×${cols}=${rows*cols} seats)`);
+    toast(`Room "${name}" added`,'success');
+  } catch(e){
+    if(e.message.includes('unique')) toast('Room name already exists','error');
+    else toast('Failed: '+e.message,'error');
+  }
+};
+
+async function deleteRoom(id){
+  const r=await q('SELECT name FROM rooms WHERE id=$1',[id]);
+  if(!r.rows.length) return;
+  if(!confirm(`Delete room "${r.rows[0].name}"? All allotments for this room will be cleared.`)) return;
+  await q('DELETE FROM rooms WHERE id=$1',[id]);
+  await renderRoomsGrid();
+  await adminLog('DELETE_ROOM',`Deleted room "${r.rows[0].name}"`);
+  toast('Room deleted','info');
+}
+
+async function jumpToSeatMap(roomId){
+  await navTo('seatmap', document.querySelector('[data-label="Seat Map"]'));
+  setTimeout(async()=>{ document.getElementById('seatmap-room-select').value=roomId; await loadSeatMap(roomId); },100);
+}
+
+// ────────────────────────────────────────────────
+// ALLOTMENT
+// ────────────────────────────────────────────────
+async function renderAllotmentTable(){
+  const today=new Date().toISOString().split('T')[0];
+  if(!document.getElementById('allot-date').value) document.getElementById('allot-date').value=today;
+  const r=await q(`SELECT s.fname||' '||COALESCE(s.lname,'') AS name, s.roll, s.dept, rm.name AS room, a.seat_code, a.subject, a.exam_date FROM allotments a JOIN students s ON a.student_id=s.id JOIN rooms rm ON a.room_id=rm.id ORDER BY rm.name, a.seat_code`);
+  document.getElementById('allot-tbody').innerHTML=r.rows.map(s=>`
+    <tr>
+      <td><strong>${s.name}</strong></td>
+      <td style="font-family:var(--mono)">${s.roll}</td>
+      <td><span class="badge badge-blue">${s.dept}</span></td>
+      <td>${s.room}</td>
+      <td style="font-family:var(--mono);font-weight:700;color:var(--accent)">${s.seat_code}</td>
+      <td style="font-size:12.5px;color:var(--ink2)">${s.subject||'—'}</td>
+      <td><span class="badge badge-green">Allotted</span></td>
+    </tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--ink3);padding:2rem">No allotments yet. Run auto-allotment above.</td></tr>';
+}
+window.renderAllotmentTable = renderAllotmentTable;
+
+window.runAllotment = async()=>{
+  const strategy=document.getElementById('allot-strategy').value;
+  const subject=document.getElementById('allot-subject').value.trim()||'End Semester Examination';
+  const examDate=document.getElementById('allot-date').value||new Date().toISOString().split('T')[0];
+  const examTime=document.getElementById('allot-time').value||'09:00';
+
+  // Fetch pending students
+  const stuR=await q('SELECT * FROM students s WHERE NOT EXISTS (SELECT 1 FROM allotments a WHERE a.student_id=s.id) ORDER BY s.roll');
+  if(!stuR.rows.length){ toast('All students are already allotted!','info'); return; }
+  const roomR=await q('SELECT * FROM rooms ORDER BY name');
+  if(!roomR.rows.length){ toast('No rooms configured. Add rooms first.','error'); return; }
+
+  const btn=document.getElementById('run-allot-btn');
+  btn.disabled=true; btn.textContent='Running…';
+  document.getElementById('allot-result-box').innerHTML='';
+  [1,2,3,4,5].forEach(i=>document.getElementById(`step-${i}`)?.classList.remove('active-step','done-step'));
+
+  for(let i=1;i<=5;i++){
+    await delay(280);
+    document.getElementById(`step-${i}`)?.classList.add('active-step');
+    await delay(350);
+    document.getElementById(`step-${i}`)?.classList.remove('active-step');
+    document.getElementById(`step-${i}`)?.classList.add('done-step');
+    document.getElementById(`step-${i}`).querySelector('.algo-step-num').textContent='✓';
+  }
+
+  // Sort by strategy
+  let toAssign=[...stuR.rows];
+  if(strategy==='roll') toAssign.sort((a,b)=>a.roll.localeCompare(b.roll));
+  else if(strategy==='random') toAssign.sort(()=>Math.random()-.5);
+  else if(strategy==='mix'){
+    const grps={}; toAssign.forEach(s=>{if(!grps[s.dept])grps[s.dept]=[];grps[s.dept].push(s);});
+    const gs=Object.values(grps); toAssign=[];
+    const mx=Math.max(...gs.map(g=>g.length));
+    for(let i=0;i<mx;i++) gs.forEach(g=>{if(g[i])toAssign.push(g[i]);});
+  } else toAssign.sort((a,b)=>a.dept.localeCompare(b.dept)||a.roll.localeCompare(b.roll));
+
+  // Assign seats
+  let si=0;
+  for(const room of roomR.rows){
+    const rows=+room.rows, cols=+room.cols;
+    const taken=await q('SELECT seat_code FROM allotments WHERE room_id=$1',[room.id]);
+    const takenSet=new Set(taken.rows.map(t=>t.seat_code));
+    for(let r=1;r<=rows;r++){
+      for(let c=1;c<=cols;c++){
+        if(si>=toAssign.length) break;
+        const code=String.fromCharCode(64+r)+c;
+        if(takenSet.has(code)) continue;
+        try {
+          await q('INSERT INTO allotments(student_id,room_id,seat_code,subject,exam_date,exam_time,allotted_by) VALUES($1,$2,$3,$4,$5,$6,$7)',
+            [toAssign[si].id,room.id,code,subject,examDate,examTime,SESSION.adminId]);
+        } catch(e){}
+        si++;
+      }
+      if(si>=toAssign.length) break;
+    }
+    if(si>=toAssign.length) break;
+  }
+
+  btn.disabled=false; btn.textContent='⚡ Run Auto-Allotment';
+  document.getElementById('allot-result-box').innerHTML=`
+    <div style="background:var(--green-bg);border:1px solid rgba(26,122,69,0.2);border-radius:var(--r-md);padding:12px 14px;font-size:13px;color:var(--green)">
+      ✅ <strong>Allotment complete!</strong> ${si} students assigned across ${roomR.rows.length} rooms.
+      ${stuR.rows.length-si>0?`<br>⚠ ${stuR.rows.length-si} students could not be allotted (capacity exceeded).`:''}
+    </div>`;
+  await renderAllotmentTable();
+  await adminLog('RUN_ALLOTMENT',`Auto-allotted ${si}/${stuR.rows.length} students (strategy: ${strategy})`);
+  toast(`✅ ${si} students allotted!`,'success');
+};
+
+window.clearAllotment = async()=>{
+  if(!confirm('Clear ALL seat assignments? This cannot be undone.')) return;
+  await q('DELETE FROM allotments');
+  [1,2,3,4,5].forEach(i=>{
+    const el=document.getElementById(`step-${i}`);
+    if(el){ el.classList.remove('active-step','done-step'); el.querySelector('.algo-step-num').textContent=i; }
+  });
+  document.getElementById('allot-result-box').innerHTML='';
+  await renderAllotmentTable();
+  await adminLog('CLEAR_ALLOTMENT','All allotments cleared');
+  toast('All allotments cleared','info');
+};
+
+// ────────────────────────────────────────────────
+// SEAT MAP
+// ────────────────────────────────────────────────
+async function renderSeatmapRoomSelect(){
+  const sel=document.getElementById('seatmap-room-select'); if(!sel) return;
+  const cur=sel.value;
+  const r=await q('SELECT id,name FROM rooms ORDER BY name');
+  sel.innerHTML='<option value="">— Select Room —</option>';
+  r.rows.forEach(rm=>sel.innerHTML+=`<option value="${rm.id}">${rm.name}</option>`);
+  if(cur&&r.rows.find(rm=>String(rm.id)===String(cur))){ sel.value=cur; }
+}
+window.renderSeatmapRoomSelect = renderSeatmapRoomSelect;
+
+window.loadSeatMap = async(roomId)=>{
+  const grid=document.getElementById('seat-map-grid');
+  const stats=document.getElementById('seat-map-stats');
+  if(!roomId){ grid.innerHTML=''; stats.innerHTML=''; return; }
+  const rmR=await q('SELECT * FROM rooms WHERE id=$1',[roomId]);
+  if(!rmR.rows.length) return;
+  const rm=rmR.rows[0];
+  const allotR=await q('SELECT a.seat_code, s.fname, s.lname, s.roll, s.id AS sid FROM allotments a JOIN students s ON a.student_id=s.id WHERE a.room_id=$1',[roomId]);
+  const seatMap={}; allotR.rows.forEach(r=>seatMap[r.seat_code]=r);
+  const occ=allotR.rows.length, cap=+rm.capacity;
+  stats.innerHTML=`<span class="badge badge-green">${cap-occ} Available</span><span class="badge badge-blue">${occ} Occupied</span><span class="badge badge-gray">${cap} Total</span>`;
+  let html=`<div class="seat-grid" style="grid-template-columns:repeat(${rm.cols},44px)">`;
+  for(let r=1;r<=+rm.rows;r++){
+    for(let c=1;c<=+rm.cols;c++){
+      const code=String.fromCharCode(64+r)+c;
+      const stu=seatMap[code];
+      html+=`<div class="seat ${stu?'occupied':'available'}" ${stu?`data-stu="${stu.sid}"`:''}>${code}<div class="seat-tooltip">${stu?stu.fname+' '+stu.roll:`Seat ${code} - Free`}</div></div>`;
+    }
+  }
+  html+='</div>';
+  grid.innerHTML=html;
+  grid.onclick=async e=>{
+    const seat=e.target.closest('.seat[data-stu]'); if(!seat) return;
+    await previewHallTicket(seat.dataset.stu);
+  };
+};
+
+// ────────────────────────────────────────────────
+// HALL TICKETS
+// ────────────────────────────────────────────────
+async function renderHallTicketList(){
+  const search=(document.getElementById('ht-search')?.value||'').toLowerCase();
+  const deptF=document.getElementById('ht-dept-filter')?.value||'';
+  const statF=document.getElementById('ht-status-filter')?.value||'';
+  let sql=`SELECT s.*, CASE WHEN a.id IS NOT NULL THEN 'Allotted' ELSE 'Pending' END AS status, a.seat_code, rm.name AS room_name FROM students s LEFT JOIN allotments a ON s.id=a.student_id LEFT JOIN rooms rm ON a.room_id=rm.id WHERE 1=1`;
+  const params=[]; let pi=1;
+  if(search){ sql+=` AND (LOWER(s.fname||' '||COALESCE(s.lname,'')) LIKE $${pi} OR LOWER(s.roll) LIKE $${pi})`; params.push('%'+search+'%'); pi++; }
+  if(deptF){ sql+=` AND s.dept=$${pi}`; params.push(deptF); pi++; }
+  if(statF==='Allotted') sql+=` AND a.id IS NOT NULL`;
+  if(statF==='Pending')  sql+=` AND a.id IS NULL`;
+  sql+=' ORDER BY s.roll';
+  const r=await q(sql,params);
+  document.getElementById('ht-count-label').textContent=r.rows.length+' student'+(r.rows.length!==1?'s':'');
+  document.getElementById('admin-ht-list').innerHTML=`
+    <div class="card"><div class="tbl-wrap"><table class="data-tbl">
+      <thead><tr><th>Name</th><th>Roll</th><th>Dept</th><th>Room</th><th>Seat</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>${r.rows.map(s=>`<tr>
+        <td><strong>${s.fname} ${s.lname||''}</strong></td>
+        <td style="font-family:var(--mono)">${s.roll}</td>
+        <td><span class="badge badge-blue">${s.dept}</span></td>
+        <td>${s.room_name||'—'}</td>
+        <td style="font-family:var(--mono);font-weight:700;color:var(--accent)">${s.seat_code||'—'}</td>
+        <td><span class="badge ${s.status==='Allotted'?'badge-green':'badge-yellow'}">${s.status}</span></td>
+        <td><div style="display:flex;gap:4px">${s.status==='Allotted'
+          ?`<button class="btn btn-ghost btn-sm" data-id="${s.id}" data-act="prev">👁 Preview</button><button class="btn btn-accent btn-sm" data-id="${s.id}" data-act="print">🖨 Print</button>`
+          :'<span style="font-size:12px;color:var(--ink3)">Not allotted</span>'
+        }</div></td>
+      </tr>`).join('')}</tbody>
+    </table></div></div>`;
+  document.getElementById('admin-ht-list').onclick=async e=>{
+    const btn=e.target.closest('[data-act]'); if(!btn) return;
+    if(btn.dataset.act==='prev') await previewHallTicket(btn.dataset.id);
+    if(btn.dataset.act==='print') await printSingleHallTicket(btn.dataset.id);
+  };
+}
+window.renderHallTicketList = renderHallTicketList;
+
+async function getStuAllotment(id){
+  const r=await q(`SELECT s.*,a.seat_code,a.subject AS allot_subject,a.exam_date,a.exam_time,rm.name AS room_name FROM students s LEFT JOIN allotments a ON s.id=a.student_id LEFT JOIN rooms rm ON a.room_id=rm.id WHERE s.id=$1`,[id]);
+  return r.rows[0]||null;
+}
+
+function buildHTHTML(s){
+  // Delegate to design-aware version using saved design
+  try {
+    const d = JSON.parse(localStorage.getItem('esp-ht-design') || 'null') || {
+      instName:'ExamSeatPro', instSub:'University Examination Hall', examTitle:'HALL ADMISSION TICKET',
+      headerBg:'#1a1a2e', accent:'#c85a1e', bodyBg:'#ffffff', textColor:'#0f172a',
+      borderStyle:'solid', watermark:'', showPhoto:false, showBarcode:true, showWarning:true,
+      warningText:'⚠ Carry this hall ticket + any valid photo ID to the examination hall. No mobile phones or electronic devices allowed inside.'
+    };
+    return buildHTHTMLWithDesign(s, d);
+  } catch(e) {
+    // Fallback to simple version
+    return `<div class="ht">
+    <div class="ht-header"><div><div class="ht-brand">Exam<span>Seat</span>Pro</div><div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px">University Examination Hall</div></div><div class="ht-valid-badge">✓ VALID</div></div>
+    <div class="ht-body">
+      <div class="ht-exam-name"><div class="label">HALL ADMISSION TICKET</div><div class="value">${s.allot_subject||'End Semester Examination'}</div></div>
+      <div class="ht-grid">
+        <div class="ht-field"><label>Student Name</label><p>${s.fname} ${s.lname||''}</p></div>
+        <div class="ht-field"><label>Roll Number</label><p style="font-family:var(--mono)">${s.roll}</p></div>
+        <div class="ht-field"><label>Department</label><p>${s.dept}</p></div>
+        <div class="ht-field"><label>Year</label><p>${s.year}</p></div>
+        <div class="ht-field"><label>Exam Hall</label><p>${s.room_name||'—'}</p></div>
+        <div class="ht-field"><label>Seat Number</label><p class="ht-seat-big">${s.seat_code||'—'}</p></div>
+        <div class="ht-field"><label>Exam Date</label><p>${s.exam_date?fmtDate(s.exam_date):'TBD'}</p></div>
+        <div class="ht-field"><label>Reporting Time</label><p>${s.exam_time?fmtTime12(s.exam_time)+' (30 min early)':'8:30 AM'}</p></div>
+      </div>
+      <div class="ht-warning">⚠ Carry this hall ticket + any valid photo ID to the examination hall. No mobile phones or electronic devices allowed inside.</div>
+    </div>
+    <div class="ht-barcode"><div class="barcode-visual"></div><div class="barcode-num">2025-${s.dept}-${s.roll}</div></div>
+  </div>`;
+  }
+}
+
+async function previewHallTicket(id){
+  const s=await getStuAllotment(id);
+  if(!s||!s.seat_code){ toast('Seat not yet allotted for this student','warning'); return; }
+  document.getElementById('ht-preview-body').innerHTML=buildHTHTML(s);
+  document.getElementById('modal-ht-preview').dataset.htid=id;
+  openModal('modal-ht-preview');
+  await adminLog('PREVIEW_HT',`Previewed hall ticket: ${s.fname} (${s.roll})`);
+}
+window.previewHallTicket = previewHallTicket;
+
+window.printPreviewHT = async()=>{
+  const id=document.getElementById('modal-ht-preview').dataset.htid;
+  if(id) await printSingleHallTicket(id);
+};
+
+async function printSingleHallTicket(id){
+  const s=await getStuAllotment(id);
+  if(!s||!s.seat_code){ toast('Seat not allotted','warning'); return; }
+  openPrintWindow([s]);
+  await adminLog('PRINT_HT',`Printed hall ticket for ${s.fname} (${s.roll})`);
+}
+window.printSingleHallTicket = printSingleHallTicket;
+
+async function bulkGenerateHallTickets(){
+  const r=await q('SELECT s.*,a.seat_code,a.subject AS allot_subject,a.exam_date,a.exam_time,rm.name AS room_name FROM allotments a JOIN students s ON a.student_id=s.id JOIN rooms rm ON a.room_id=rm.id ORDER BY rm.name,a.seat_code');
+  if(!r.rows.length){ toast('No allotted students found','warning'); return; }
+  openPrintWindow(r.rows);
+  await adminLog('BULK_PRINT_HT',`Bulk generated hall tickets for ${r.rows.length} students`);
+  toast(`${r.rows.length} hall tickets generated`,'success');
+}
+window.bulkGenerateHallTickets = bulkGenerateHallTickets;
+
+function openPrintWindow(students){
+  const w=window.open('','_blank');
+  const tickets=students.map(s=>`
+    <div style="page-break-after:always;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:2rem">
+      <div class="ht">
+        <div class="ht-header"><div><div class="ht-brand">Exam<span>Seat</span>Pro</div><div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px">University Examination Hall</div></div><div class="ht-valid-badge">✓ VALID</div></div>
+        <div class="ht-body">
+          <div class="ht-exam-name"><div class="label">HALL ADMISSION TICKET</div><div class="value">${s.allot_subject||'End Semester Examination'}</div></div>
+          <div class="ht-grid">
+            <div class="ht-field"><label>Student Name</label><p>${s.fname} ${s.lname||''}</p></div>
+            <div class="ht-field"><label>Roll Number</label><p style="font-family:'DM Mono',monospace">${s.roll}</p></div>
+            <div class="ht-field"><label>Department</label><p>${s.dept}</p></div>
+            <div class="ht-field"><label>Year</label><p>${s.year}</p></div>
+            <div class="ht-field"><label>Exam Hall</label><p>${s.room_name||'—'}</p></div>
+            <div class="ht-field"><label>Seat Number</label><p class="ht-seat-big">${s.seat_code}</p></div>
+            <div class="ht-field"><label>Exam Date</label><p>${s.exam_date?fmtDate(s.exam_date):'TBD'}</p></div>
+            <div class="ht-field"><label>Reporting Time</label><p>${s.exam_time?fmtTime12(s.exam_time):'8:30 AM'}</p></div>
+          </div>
+          <div class="ht-warning">⚠ Carry this hall ticket + valid photo ID to the examination hall. No electronic devices allowed.</div>
+        </div>
+        <div class="ht-barcode"><div class="barcode-visual"></div><div class="barcode-num">2025-${s.dept}-${s.roll}</div></div>
+      </div>
+    </div>`).join('');
+
+  w.document.write(`<!DOCTYPE html><html><head><title>Hall Tickets</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:wght@400&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap" rel="stylesheet"/>
+  <style>
+  *{box-sizing:border-box;margin:0;padding:0}body{font-family:'DM Sans',sans-serif;background:#f4f2ee}
+  .ht{background:#faf9f7;border:2px solid rgba(18,17,15,.16);border-radius:20px;overflow:hidden;max-width:600px;width:100%;box-shadow:0 12px 40px rgba(18,17,15,.12)}
+  .ht-header{background:#12110f;padding:1.4rem 1.6rem;display:flex;align-items:center;justify-content:space-between}
+  .ht-brand{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:#fff;letter-spacing:-.5px}.ht-brand span{color:#c85a1e}
+  .ht-valid-badge{background:#1a7a45;color:#fff;font-size:10px;font-weight:700;padding:4px 12px;border-radius:99px;letter-spacing:1px;font-family:'Syne',sans-serif}
+  .ht-body{padding:1.5rem 1.6rem}
+  .ht-exam-name{text-align:center;padding-bottom:1rem;border-bottom:1px solid rgba(18,17,15,.1);margin-bottom:1.2rem}
+  .ht-exam-name .label{font-size:10px;font-weight:700;letter-spacing:2.5px;color:#9a9490;text-transform:uppercase;font-family:'Syne',sans-serif}
+  .ht-exam-name .value{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:#12110f;margin-top:3px}
+  .ht-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.2rem}
+  .ht-field label{font-size:10px;font-weight:600;color:#9a9490;letter-spacing:.5px;text-transform:uppercase;display:block;margin-bottom:3px;font-family:'Syne',sans-serif}
+  .ht-field p{font-size:14px;color:#12110f;font-weight:500}
+  .ht-seat-big{font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;color:#c85a1e;letter-spacing:-1px}
+  .ht-warning{background:rgba(154,107,0,.08);border:1px solid rgba(154,107,0,.15);border-radius:5px;padding:10px 13px;font-size:12px;color:#9a6b00;margin-bottom:1.2rem;line-height:1.6}
+  .ht-barcode{padding:1rem 1.6rem;border-top:1px solid rgba(18,17,15,.1);background:#ede9e3;display:flex;flex-direction:column;align-items:center;gap:5px}
+  .barcode-visual{width:200px;height:40px;background:repeating-linear-gradient(90deg,#12110f 0px,#12110f 2px,transparent 2px,transparent 4px,#12110f 4px,#12110f 5px,transparent 5px,transparent 8px,#12110f 8px,#12110f 9px,transparent 9px,transparent 11px,#12110f 11px,#12110f 13px,transparent 13px,transparent 16px,#12110f 16px,#12110f 17px,transparent 17px,transparent 20px);opacity:.5;border-radius:2px}
+  .barcode-num{font-family:'DM Mono',monospace;font-size:11px;color:#9a9490;letter-spacing:2px}
+  @media print{body{background:#fff}}
+  </style></head><body>${tickets}
+  <script>window.onload=()=>window.print();<\/script></body></html>`);
+  w.document.close();
+}
+
+// ────────────────────────────────────────────────
+// REPORTS / EXPORT
+// ────────────────────────────────────────────────
+window.exportCSV = async()=>{
+  const r=await q('SELECT s.fname||COALESCE(\' \'||s.lname,\'\') AS name, s.roll, s.dept, s.year, COALESCE(a.subject,s.subject,\'\') AS subject, rm.name AS room, a.seat_code AS seat, a.exam_date, a.exam_time FROM allotments a JOIN students s ON a.student_id=s.id JOIN rooms rm ON a.room_id=rm.id ORDER BY rm.name,a.seat_code');
+  if(!r.rows.length){ toast('No allotments to export','warning'); return; }
+  const rows=[['Name','Roll No','Department','Year','Subject','Room','Seat','Date','Time'],...r.rows.map(s=>[s.name,s.roll,s.dept,s.year,s.subject||'',s.room,s.seat,s.exam_date||'',s.exam_time||''])];
+  dlFile(rows.map(r=>r.join(',')).join('\n'),'allotment_report.csv','text/csv');
+  await adminLog('EXPORT_CSV','Full allotment CSV exported');
+  toast('CSV downloaded','success');
+};
+
+window.exportRoomwiseCSV = async()=>{
+  const r=await q('SELECT rm.name AS room, a.seat_code AS seat, s.fname||COALESCE(\' \'||s.lname,\'\') AS student, s.roll, s.dept FROM allotments a JOIN students s ON a.student_id=s.id JOIN rooms rm ON a.room_id=rm.id ORDER BY rm.name,a.seat_code');
+  if(!r.rows.length){ toast('No allotments','warning'); return; }
+  const rows=[['Room','Seat','Student Name','Roll No','Department'],...r.rows.map(s=>[s.room,s.seat,s.student,s.roll,s.dept])];
+  dlFile(rows.map(r=>r.join(',')).join('\n'),'roomwise_seating.csv','text/csv');
+  toast('Room-wise CSV downloaded','success');
+};
+
+window.exportPendingCSV = async()=>{
+  const r=await q('SELECT s.fname||COALESCE(\' \'||s.lname,\'\') AS name, s.roll, s.dept, s.year, s.subject FROM students s WHERE NOT EXISTS (SELECT 1 FROM allotments a WHERE a.student_id=s.id) ORDER BY s.roll');
+  if(!r.rows.length){ toast('All students are allotted!','success'); return; }
+  const rows=[['Name','Roll No','Department','Year','Subject'],...r.rows.map(s=>[s.name,s.roll,s.dept,s.year,s.subject||''])];
+  dlFile(rows.map(r=>r.join(',')).join('\n'),'pending_students.csv','text/csv');
+  toast(`${r.rows.length} pending students exported`,'warning');
+};
+
+// ────────────────────────────────────────────────
+// AUDIT LOGS
+// ────────────────────────────────────────────────
+async function renderAuditLogs(){
+  const type=document.getElementById('log-type-select')?.value||'admin';
+  const r = type==='admin'
+    ? await q('SELECT * FROM admin_log ORDER BY created_at DESC LIMIT 300')
+    : await q('SELECT * FROM student_log ORDER BY created_at DESC LIMIT 300');
+  const el=document.getElementById('audit-log-body');
+  if(!r.rows.length){ el.innerHTML='<div style="font-size:12.5px;color:var(--ink3)">No log entries yet.</div>'; return; }
+  el.innerHTML=r.rows.map(l=>`
+    <div class="activity-item">
+      <div class="activity-dot" style="background:${l.action.includes('DELETE')||l.action.includes('CLEAR')?'var(--red)':l.action.includes('ADD')||l.action.includes('ALLOT')||l.action.includes('REGISTER')?'var(--green)':l.action.includes('LOGIN')?'var(--blue)':'var(--accent)'}"></div>
+      <div class="activity-text">
+        <strong>${l.action}</strong>
+        ${type==='admin'?` — <em>${l.admin_name||'Admin'}</em>`:` — <em>${l.student_name||''} (${l.roll||''})</em>`}
+        ${l.details?`<br><span style="font-size:11.5px;color:var(--ink3)">${l.details}</span>`:''}
+      </div>
+      <div class="activity-time">${fmtDateTime(l.created_at)}</div>
+    </div>`).join('');
+}
+window.renderAuditLogs = renderAuditLogs;
+
+window.clearAuditLogs = async()=>{
+  const type=document.getElementById('log-type-select')?.value||'admin';
+  if(!confirm(`Clear all ${type} logs?`)) return;
+  await q(type==='admin'?'DELETE FROM admin_log':'DELETE FROM student_log');
+  await renderAuditLogs();
+  toast('Logs cleared','info');
+};
+
+// ────────────────────────────────────────────────
+// SQL CONSOLE
+// ────────────────────────────────────────────────
+window.sqlPreset = sql=>{ document.getElementById('sql-input').value=sql; };
+window.runSQLQuery = async()=>{
+  const sql=document.getElementById('sql-input').value.trim();
+  const res=document.getElementById('sql-result');
+  const meta=document.getElementById('sql-meta');
+  if(!sql){ toast('Enter a SQL query','warning'); return; }
+  const t0=Date.now();
+  try {
+    const r=await db.query(sql);
+    const ms=Date.now()-t0;
+    if(r.rows?.length){
+      const cols=Object.keys(r.rows[0]);
+      meta.textContent=`${r.rows.length} rows · ${ms}ms`;
+      res.innerHTML=`<div class="tbl-wrap"><table class="data-tbl"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${
+        r.rows.map(row=>`<tr>${cols.map(c=>`<td style="font-family:var(--mono);font-size:12px">${row[c]!=null?String(row[c]):''}</td>`).join('')}</tr>`).join('')
+      }</tbody></table></div>`;
+    } else {
+      meta.textContent=`OK · ${ms}ms · ${r.affectedRows||0} rows affected`;
+      res.innerHTML=`<div style="color:var(--green);font-family:var(--mono);font-size:12.5px">Query executed successfully.</div>`;
+    }
+    await adminLog('SQL_EXEC', sql.slice(0,200));
+  } catch(e){
+    meta.textContent='Error';
+    res.innerHTML=`<div style="color:var(--red);font-family:var(--mono);font-size:12.5px">Error: ${e.message}</div>`;
+  }
+};
+
+// ────────────────────────────────────────────────
+// STUDENT PORTAL
+// ────────────────────────────────────────────────
+async function renderStudentDashboard(){
+  const s=SESSION.studentData; if(!s) return;
+  document.getElementById('student-welcome').textContent=`Welcome, ${s.fname}`;
+  document.getElementById('student-info-sub').textContent=`Roll No: ${s.roll} · ${s.dept} · ${s.year}`;
+  document.getElementById('student-seat-display').textContent=s.seat_code||'Pending';
+
+  document.getElementById('stu-stats-row').innerHTML=`
+    <div class="stat-card stat-card-accent"><div class="stat-icon" style="background:var(--accent-bg)">🏫</div><div class="stat-val" style="font-size:1.1rem">${s.room_name||'—'}</div><div class="stat-lbl">Allocated Room</div></div>
+    <div class="stat-card stat-card-blue"><div class="stat-icon" style="background:var(--blue-bg)">💺</div><div class="stat-val" style="color:var(--accent)">${s.seat_code||'—'}</div><div class="stat-lbl">Seat Number</div></div>
+    <div class="stat-card stat-card-green"><div class="stat-icon" style="background:var(--green-bg)">📚</div><div class="stat-val" style="font-size:1rem">${s.allot_subject||s.subject||'—'}</div><div class="stat-lbl">Exam Subject</div></div>
+    <div class="stat-card stat-card-yellow"><div class="stat-icon" style="background:var(--yellow-bg)">✅</div><div class="stat-val" style="font-size:1rem"><span class="badge ${s.seat_code?'badge-green':'badge-yellow'}">${s.seat_code?'Allotted':'Pending'}</span></div><div class="stat-lbl">Status</div></div>`;
+
+  document.getElementById('stu-allot-details').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="ht-field"><label>Full Name</label><p>${s.fname} ${s.lname||''}</p></div>
+      <div class="ht-field"><label>Roll Number</label><p style="font-family:var(--mono)">${s.roll}</p></div>
+      <div class="ht-field"><label>Department</label><p>${s.dept}</p></div>
+      <div class="ht-field"><label>Year</label><p>${s.year}</p></div>
+      <div class="ht-field"><label>Exam Room</label><p>${s.room_name||'—'}</p></div>
+      <div class="ht-field"><label>Seat No.</label><p style="font-family:var(--display);font-size:1.4rem;font-weight:800;color:var(--accent)">${s.seat_code||'—'}</p></div>
+    </div>`;
+
+  document.getElementById('stu-ht-actions').innerHTML=s.seat_code?`
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-accent btn-full" style="padding:13px;justify-content:center" onclick="navTo('stu-hall-ticket',document.querySelectorAll('#student-sidebar .sb-item')[1])">📄 View Hall Ticket</button>
+      <button class="btn btn-ghost btn-full" style="padding:13px;justify-content:center" onclick="printStudentHallTicket()">⬇ Download / Print Hall Ticket</button>
+      <div style="font-size:11.5px;color:var(--ink3);text-align:center">Present this ticket at the exam hall entrance</div>
+    </div>
+  `:`<div style="background:var(--yellow-bg);border-radius:var(--r-md);padding:13px;font-size:13px;color:var(--yellow)">⚠ Your seat has not been allotted yet. Please contact your administrator.</div>`;
+}
+
+async function renderStudentHallTicket(){
+  const s=SESSION.studentData;
+  if(!s||!s.seat_code){ document.getElementById('stu-ht-wrap').innerHTML='<div style="color:var(--ink3);padding:1rem">Hall ticket unavailable — seat not yet allotted.</div>'; return; }
+  document.getElementById('stu-ht-wrap').innerHTML=buildHTHTML(s);
+}
+
+async function renderStudentSchedule(){
+  const s=SESSION.studentData;
+  if(!s||!s.seat_code){ document.getElementById('stu-schedule-tbody').innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--ink3);padding:2rem">Schedule not available — seat not assigned.</td></tr>'; return; }
+  const d=s.exam_date?new Date(s.exam_date):new Date();
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  document.getElementById('stu-schedule-tbody').innerHTML=`<tr>
+    <td>${fmtDate(s.exam_date)}</td>
+    <td>${days[d.getDay()]}</td>
+    <td><strong>${s.allot_subject||'End Semester Examination'}</strong></td>
+    <td style="font-family:var(--mono)">${s.dept}501</td>
+    <td>${s.exam_time?fmtTime12(s.exam_time):'09:00 AM'}</td>
+    <td>${s.room_name}</td>
+    <td style="font-family:var(--mono);font-weight:700;color:var(--accent)">${s.seat_code}</td>
+  </tr>`;
+}
+
+window.printStudentHallTicket = async()=>{
+  const s=SESSION.studentData;
+  if(!s||!s.seat_code){ toast('Hall ticket unavailable','warning'); return; }
+  openPrintWindow([s]);
+  await studentLog('PRINT_HT','Downloaded/printed hall ticket');
+};
+
+// ────────────────────────────────────────────────
+// SIDEBAR BADGES
+// ────────────────────────────────────────────────
+async function updateSidebarBadges(){
+  try {
+    const [sr,rr]=await Promise.all([q('SELECT COUNT(*) AS n FROM students'),q('SELECT COUNT(*) AS n FROM rooms')]);
+    document.getElementById('sb-student-count').textContent=sr.rows[0].n;
+    document.getElementById('sb-room-count').textContent=rr.rows[0].n;
+  } catch(e){}
+}
+
+// ────────────────────────────────────────────────
+// SEARCH
+// ────────────────────────────────────────────────
+window.handleSearch = val=>{
+  const cur=document.querySelector('.section-page.on')?.id;
+  if(cur==='page-students'){ document.getElementById('stu-search').value=val; renderStudentsTable(); }
+};
+
+// ────────────────────────────────────────────────
+// MODALS
+// ────────────────────────────────────────────────
+function openModal(id){ document.getElementById(id)?.classList.add('open'); }
+function closeModal(id){ document.getElementById(id)?.classList.remove('open'); }
+window.closeModal = closeModal;
+document.querySelectorAll('.modal-ov').forEach(ov=>ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('open');}));
+
+// Dashboard allot button
+document.getElementById('dash-allot-btn').onclick = ()=>navTo('allotment', document.querySelector('[data-label="Seat Allotment"]'));
+
+// ────────────────────────────────────────────────
+// TOAST
+// ────────────────────────────────────────────────
+function toast(msg, type='info'){
+  const icons={success:'✅',error:'❌',warning:'⚠️',info:'ℹ️'};
+  const d=document.createElement('div');
+  d.className=`toast toast-${type}`;
+  d.innerHTML=`<span class="toast-icon">${icons[type]}</span><span style="flex:1">${msg}</span><span class="toast-dismiss" onclick="this.parentElement.remove()">✕</span>`;
+  document.getElementById('toast-container').appendChild(d);
+  setTimeout(()=>d.remove(),5000);
+}
+window.toast = toast;
+
+// ────────────────────────────────────────────────
+// REVEAL
+// ────────────────────────────────────────────────
+function initReveal(){
+  const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('shown');obs.unobserve(e.target);}});},{threshold:.1});
+  document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+}
+
+// ────────────────────────────────────────────────
+// HELPERS
+// ────────────────────────────────────────────────
+function fmtTime(d){ if(!d) return ''; const n=new Date(d); return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); }
+function fmtDateTime(d){ if(!d) return ''; const n=new Date(d); return n.toLocaleDateString('en-IN',{day:'2-digit',month:'short'})+' '+fmtTime(d); }
+function fmtDate(d){ if(!d) return 'TBD'; try{ const n=new Date(d); return n.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); }catch(e){return String(d);} }
+function fmtTime12(t){ if(!t) return ''; const tt=String(t).slice(0,5); const [h,m]=tt.split(':'); const hr=parseInt(h); return `${hr%12||12}:${m} ${hr<12?'AM':'PM'}`; }
+function delay(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function dlFile(content,name,mime){ const b=new Blob([content],{type:mime}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.click(); URL.revokeObjectURL(a.href); }
+
+// Mobile sidebar close
+document.addEventListener('click',e=>{
+  const sb=document.getElementById('sidebar');
+  const mb=document.querySelector('.menu-btn');
+  if(window.innerWidth<=768&&sb?.classList.contains('mobile-open')&&!sb.contains(e.target)&&!mb?.contains(e.target)) sb.classList.remove('mobile-open');
+});
+
+// ────────────────────────────────────────────────
+// ═══════════════════════════════════════════════
+//  NEW FEATURE 1: IMPORT FROM FILE (CSV + Excel)
+// ═══════════════════════════════════════════════
+// ────────────────────────────────────────────────
+
+let importedRows = []; // parsed and validated rows ready to insert
+let currentImportTab = 'csv';
+
+window.switchImportTab = (tab) => {
+  currentImportTab = tab;
+  document.getElementById('imp-tab-csv').className = tab==='csv' ? 'btn btn-accent btn-sm' : 'btn btn-ghost btn-sm';
+  document.getElementById('imp-tab-excel').className = tab==='excel' ? 'btn btn-accent btn-sm' : 'btn btn-ghost btn-sm';
+  document.getElementById('imp-drop-hint').textContent = tab==='csv'
+    ? 'or click to browse — CSV file (.csv)'
+    : 'or click to browse — Excel file (.xlsx, .xls)';
+  document.getElementById('import-file-input').accept = tab==='csv' ? '.csv' : '.xlsx,.xls';
+  clearImportPreview();
+};
+
+window.handleImportDrop = (e) => {
+  e.preventDefault();
+  const zone = document.getElementById('imp-drop-zone');
+  zone.style.borderColor = 'var(--border2)';
+  zone.style.background = 'var(--bg2)';
+  const file = e.dataTransfer.files[0];
+  if(file) processImportFile(file);
+};
+
+window.handleImportFile = (input) => {
+  if(input.files[0]) processImportFile(input.files[0]);
+};
+
+async function processImportFile(file) {
+  const name = file.name.toLowerCase();
+  if(name.endsWith('.csv')) {
+    await parseCSVFile(file);
+  } else if(name.endsWith('.xlsx') || name.endsWith('.xls')) {
+    await parseExcelFile(file);
+  } else {
+    toast('Unsupported file type. Use .csv or .xlsx','error');
+  }
+}
+
+async function parseCSVFile(file) {
+  const text = await file.text();
+  const lines = text.split(/\r?\n/).filter(l=>l.trim());
+  if(lines.length < 2){ toast('CSV must have a header row and at least 1 data row','error'); return; }
+  const headers = lines[0].split(',').map(h=>h.trim().toLowerCase().replace(/"/g,''));
+  const rows = lines.slice(1).map(line => {
+    const vals = parseCSVLine(line);
+    const obj = {};
+    headers.forEach((h,i) => obj[h] = (vals[i]||'').trim().replace(/^"|"$/g,''));
+    return obj;
+  }).filter(r => Object.values(r).some(v=>v));
+  renderImportPreview(rows, headers);
+}
+
+function parseCSVLine(line) {
+  const res = []; let cur = ''; let inQ = false;
+  for(let i=0;i<line.length;i++){
+    if(line[i]==='"'){ inQ=!inQ; continue; }
+    if(line[i]===','&&!inQ){ res.push(cur); cur=''; continue; }
+    cur+=line[i];
+  }
+  res.push(cur);
+  return res;
+}
+
+async function parseExcelFile(file) {
+  // Use SheetJS from CDN if available, else show instructions
+  try {
+    if(typeof XLSX === 'undefined'){
+      // Dynamically load SheetJS
+      await new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        s.onload = res; s.onerror = rej;
+        document.head.appendChild(s);
+      });
+    }
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, {type:'array'});
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const data = XLSX.utils.sheet_to_json(ws, {defval:''});
+    if(!data.length){ toast('No data found in Excel file','error'); return; }
+    // Normalize keys to lowercase
+    const normData = data.map(row => {
+      const obj = {};
+      Object.entries(row).forEach(([k,v]) => obj[k.toLowerCase().trim()] = String(v).trim());
+      return obj;
+    });
+    const headers = Object.keys(normData[0]);
+    renderImportPreview(normData, headers);
+  } catch(e) {
+    toast('Failed to parse Excel file: '+e.message, 'error');
+  }
+}
+
+function renderImportPreview(rows, headers) {
+  importedRows = [];
+  const required = ['fname','roll','dept','year','password'];
+  // Also accept 'name' as alias for 'fname', 'department' for 'dept'
+  const aliasMap = { name:'fname', department:'dept', 'first name':'fname', 'first_name':'fname', 'roll number':'roll', 'roll_number':'roll', 'roll no':'roll', year_of_study:'year', passcode:'password', pwd:'password' };
+  const normalizedRows = rows.map(r => {
+    const n = {...r};
+    Object.entries(aliasMap).forEach(([alias, canonical]) => { if(n[alias]!==undefined && n[canonical]===undefined) n[canonical]=n[alias]; });
+    // Split name into fname/lname if only 'fname' field present
+    if(n.fname && n.fname.includes(' ') && !n.lname){ const parts=n.fname.split(' '); n.fname=parts[0]; n.lname=parts.slice(1).join(' '); }
+    return n;
+  });
+
+  // Validate
+  const valid = []; const invalid = [];
+  normalizedRows.forEach((r, i) => {
+    const missing = required.filter(f => !r[f]);
+    if(missing.length) invalid.push({row:i+2, reason:`Missing: ${missing.join(', ')}`, data:r});
+    else valid.push(r);
+  });
+
+  importedRows = valid;
+  document.getElementById('import-btn').disabled = valid.length === 0;
+
+  const previewWrap = document.getElementById('imp-preview-wrap');
+  previewWrap.style.display = 'block';
+  document.getElementById('imp-preview-label').textContent = `${rows.length} rows detected · ${valid.length} valid · ${invalid.length} skipped`;
+
+  // Build preview table
+  const cols = ['fname','lname','roll','dept','year','email','subject','password'];
+  const thead = document.querySelector('#imp-preview-table thead');
+  const tbody = document.querySelector('#imp-preview-table tbody');
+  thead.innerHTML = `<tr>${cols.map(c=>`<th style="font-size:11px;padding:6px 8px;background:var(--bg2)">${c}</th>`).join('')}<th style="font-size:11px;padding:6px 8px;background:var(--bg2)">Status</th></tr>`;
+  tbody.innerHTML = valid.slice(0,20).map(r=>`<tr>${cols.map(c=>`<td style="padding:5px 8px;font-size:11.5px">${r[c]||'—'}</td>`).join('')}<td style="padding:5px 8px"><span class="badge badge-green" style="font-size:10px">✓</span></td></tr>`).join('') +
+    (valid.length>20 ? `<tr><td colspan="${cols.length+1}" style="text-align:center;padding:8px;color:var(--ink3);font-size:11px">… and ${valid.length-20} more</td></tr>` : '') +
+    invalid.slice(0,5).map(r=>`<tr style="background:var(--red-bg)">${cols.map(c=>`<td style="padding:5px 8px;font-size:11.5px;opacity:.7">${r.data[c]||'—'}</td>`).join('')}<td style="padding:5px 8px"><span class="badge badge-red" style="font-size:10px" title="${r.reason}">✗</span></td></tr>`).join('');
+
+  // Validation summary
+  let summary = '';
+  if(valid.length>0) summary += `<span style="color:var(--green)">✅ ${valid.length} student${valid.length!==1?'s':''} ready to import</span>`;
+  if(invalid.length>0) summary += `${valid.length?'  ·  ':''}<span style="color:var(--red)">❌ ${invalid.length} row${invalid.length!==1?'s':''} skipped (missing required fields)</span>`;
+  document.getElementById('imp-validation-summary').innerHTML = summary;
+}
+
+window.clearImportPreview = () => {
+  importedRows = [];
+  document.getElementById('imp-preview-wrap').style.display='none';
+  document.getElementById('import-file-input').value='';
+  document.getElementById('import-btn').disabled=true;
+};
+
+window.importStudents = async () => {
+  if(!importedRows.length){ toast('No valid rows to import','error'); return; }
+  const btn = document.getElementById('import-btn');
+  btn.disabled = true; btn.textContent = 'Importing…';
+  let ok=0, dup=0, err=0;
+  for(const r of importedRows){
+    try {
+      await q('INSERT INTO students(fname,lname,roll,email,dept,year,subject,password,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+        [r.fname, r.lname||null, r.roll.toUpperCase(), r.email||null, r.dept, r.year, r.subject||null, r.password, SESSION.adminId]);
+      ok++;
+    } catch(e){
+      if(e.message.includes('unique')||e.message.includes('duplicate')) dup++;
+      else err++;
+    }
+  }
+  btn.disabled=false; btn.textContent='Import Students';
+  await renderStudentsTable(); await updateSidebarBadges();
+  await adminLog('IMPORT_STUDENTS',`Imported ${ok} students. Duplicates: ${dup}. Errors: ${err}.`);
+  closeModal('modal-import');
+  clearImportPreview();
+  toast(`✅ Imported ${ok} student${ok!==1?'s':''}${dup>0?` · ${dup} duplicate${dup!==1?'s':''} skipped`:''}${err>0?` · ${err} error${err!==1?'s':''}`:''}`, ok>0?'success':'warning');
+};
+
+window.downloadSampleCSV = () => {
+  const csv = `fname,lname,roll,dept,year,email,subject,password\nArjun,Sharma,22CSE001,CSE,3rd Year,arjun@uni.edu,Data Structures,pass123\nPriya,Patel,22ECE002,ECE,3rd Year,priya@uni.edu,Signals,pass456\nRavi,,22ME003,ME,2nd Year,,Thermodynamics,pass789`;
+  dlFile(csv,'sample_students.csv','text/csv');
+};
+
+window.downloadSampleExcel = async () => {
+  // Generate a simple CSV but named .csv with Excel-compatible format
+  const content = `fname,lname,roll,dept,year,email,subject,password\nArjun,Sharma,22CSE001,CSE,3rd Year,arjun@uni.edu,Data Structures,pass123\nPriya,Patel,22ECE002,ECE,3rd Year,priya@uni.edu,Signals,pass456`;
+  toast('Downloading sample as CSV (Excel-compatible). Open in Excel and save as .xlsx','info');
+  dlFile(content,'sample_students_excel.csv','text/csv');
+};
+
+// Keep backward compat for old previewCSV calls
+window.previewCSV = window.handleImportFile;
+window.importCSV = window.importStudents;
+window.openImportModal = ()=>{ clearImportPreview(); openModal('modal-import'); };
+
+
+// ────────────────────────────────────────────────
+// ═══════════════════════════════════════════════
+//  NEW FEATURE 2: HALL TICKET DESIGNER
+// ═══════════════════════════════════════════════
+// ────────────────────────────────────────────────
+
+// Default design config stored in localStorage
+const HT_DESIGN_KEY = 'esp-ht-design';
+
+function getHTDesign() {
+  try { return JSON.parse(localStorage.getItem(HT_DESIGN_KEY)) || defaultHTDesign(); } catch(e){ return defaultHTDesign(); }
+}
+
+function defaultHTDesign() {
+  return {
+    instName: 'University of Technology',
+    instSub: 'University Examination Hall',
+    examTitle: 'HALL ADMISSION TICKET',
+    headerBg: '#1a1a2e',
+    accent: '#c85a1e',
+    bodyBg: '#ffffff',
+    textColor: '#0f172a',
+    borderStyle: 'solid',
+    watermark: '',
+    showPhoto: true,
+    showBarcode: true,
+    showWarning: true,
+    warningText: '⚠ Carry this hall ticket and a valid photo ID to the examination hall. Mobile phones and electronic devices are strictly prohibited.',
+  };
+}
+
+function applyDesignToForm(d) {
+  document.getElementById('htd-inst-name').value = d.instName;
+  document.getElementById('htd-inst-sub').value = d.instSub;
+  document.getElementById('htd-exam-title').value = d.examTitle;
+  document.getElementById('htd-header-bg').value = d.headerBg;
+  document.getElementById('htd-accent').value = d.accent;
+  document.getElementById('htd-body-bg').value = d.bodyBg;
+  document.getElementById('htd-text-color').value = d.textColor;
+  document.getElementById('htd-border-style').value = d.borderStyle;
+  document.getElementById('htd-watermark').value = d.watermark||'';
+  document.getElementById('htd-show-photo').checked = d.showPhoto;
+  document.getElementById('htd-show-barcode').checked = d.showBarcode;
+  document.getElementById('htd-show-warning').checked = d.showWarning;
+  document.getElementById('htd-warning-text').value = d.warningText;
+}
+
+function readDesignFromForm() {
+  return {
+    instName: document.getElementById('htd-inst-name').value || 'University of Technology',
+    instSub: document.getElementById('htd-inst-sub').value || 'University Examination Hall',
+    examTitle: document.getElementById('htd-exam-title').value || 'HALL ADMISSION TICKET',
+    headerBg: document.getElementById('htd-header-bg').value,
+    accent: document.getElementById('htd-accent').value,
+    bodyBg: document.getElementById('htd-body-bg').value,
+    textColor: document.getElementById('htd-text-color').value,
+    borderStyle: document.getElementById('htd-border-style').value,
+    watermark: document.getElementById('htd-watermark').value,
+    showPhoto: document.getElementById('htd-show-photo').checked,
+    showBarcode: document.getElementById('htd-show-barcode').checked,
+    showWarning: document.getElementById('htd-show-warning').checked,
+    warningText: document.getElementById('htd-warning-text').value,
+  };
+}
+
+// Open designer — load saved design into form
+const origOpenModal = window.openModal || function(id){ document.getElementById(id)?.classList.add('open'); };
+window.openModal = (id) => {
+  origOpenModal(id);
+  if(id === 'modal-ht-designer') {
+    const d = getHTDesign();
+    applyDesignToForm(d);
+    livePreviewHT();
+  }
+};
+
+window.livePreviewHT = () => {
+  const d = readDesignFromForm();
+  const sampleStudent = {
+    fname: 'Arjun', lname: 'Sharma', roll: '22CSE001', dept: 'CSE', year: '3rd Year',
+    room_name: 'Room 101', seat_code: 'C4',
+    allot_subject: 'End Semester Examination',
+    exam_date: new Date().toISOString().split('T')[0],
+    exam_time: '09:00',
+  };
+  document.getElementById('htd-live-preview').innerHTML = buildHTHTMLWithDesign(sampleStudent, d);
+};
+
+window.saveHTDesign = () => {
+  const d = readDesignFromForm();
+  localStorage.setItem(HT_DESIGN_KEY, JSON.stringify(d));
+  toast('✅ Hall ticket design saved! All new hall tickets will use this template.','success');
+  livePreviewHT();
+};
+
+window.resetHTDesign = () => {
+  if(!confirm('Reset hall ticket design to defaults?')) return;
+  localStorage.removeItem(HT_DESIGN_KEY);
+  applyDesignToForm(defaultHTDesign());
+  livePreviewHT();
+  toast('Design reset to defaults','info');
+};
+
+window.applyHTTheme = (theme) => {
+  const themes = {
+    classic: { headerBg:'#1e3a5f', accent:'#c0392b', bodyBg:'#fdfcf8', textColor:'#1a1a1a', borderStyle:'double' },
+    modern:  { headerBg:'#0f172a', accent:'#6366f1', bodyBg:'#f8fafc', textColor:'#0f172a', borderStyle:'solid' },
+    minimal: { headerBg:'#374151', accent:'#10b981', bodyBg:'#ffffff', textColor:'#111827', borderStyle:'none' },
+    dark:    { headerBg:'#111827', accent:'#f59e0b', bodyBg:'#1f2937', textColor:'#f9fafb', borderStyle:'solid' },
+  };
+  const t = themes[theme]; if(!t) return;
+  Object.assign(document.getElementById('htd-header-bg'), {value: t.headerBg});
+  Object.assign(document.getElementById('htd-accent'), {value: t.accent});
+  Object.assign(document.getElementById('htd-body-bg'), {value: t.bodyBg});
+  Object.assign(document.getElementById('htd-text-color'), {value: t.textColor});
+  document.getElementById('htd-header-bg').value = t.headerBg;
+  document.getElementById('htd-accent').value = t.accent;
+  document.getElementById('htd-body-bg').value = t.bodyBg;
+  document.getElementById('htd-text-color').value = t.textColor;
+  document.getElementById('htd-border-style').value = t.borderStyle;
+  livePreviewHT();
+  toast(`Applied "${theme}" theme — click Save Design to keep it.`,'info');
+};
+
+// Override buildHTHTML to use saved design
+function buildHTHTMLWithDesign(s, d) {
+  const bg = d.bodyBg || '#fff';
+  const txt = d.textColor || '#0f172a';
+  const borderCSS = d.borderStyle !== 'none' ? `3px ${d.borderStyle} ${d.accent}` : 'none';
+  const wmStyle = d.watermark
+    ? `position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-30deg);font-size:3rem;font-weight:900;opacity:.06;color:${txt};pointer-events:none;white-space:nowrap;z-index:0;letter-spacing:4px;`
+    : '';
+
+  return `<div class="ht" style="border:${borderCSS};background:${bg};color:${txt};position:relative;overflow:hidden">
+    ${d.watermark ? `<div style="${wmStyle}">${d.watermark}</div>` : ''}
+    <div class="ht-header" style="background:${d.headerBg}">
+      <div>
+        <div class="ht-brand" style="color:${d.accent}">${d.instName.replace(' ',`<span style="color:#fff;margin-right:3px"> </span>`)}</div>
+        <div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:2px">${d.instSub}</div>
+      </div>
+      ${d.showPhoto ? `<div style="width:52px;height:60px;border:2px dashed rgba(255,255,255,.3);border-radius:4px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.3);font-size:9px;text-align:center">PHOTO</div>` : ''}
+      <div class="ht-valid-badge" style="background:${d.accent};color:#fff">✓ VALID</div>
+    </div>
+    <div class="ht-body" style="background:${bg}">
+      <div class="ht-exam-name">
+        <div class="label" style="color:${d.accent}">${d.examTitle}</div>
+        <div class="value" style="color:${txt}">${s.allot_subject||'End Semester Examination'}</div>
+      </div>
+      <div class="ht-grid">
+        <div class="ht-field"><label style="color:${d.accent}">Student Name</label><p style="color:${txt}">${s.fname} ${s.lname||''}</p></div>
+        <div class="ht-field"><label style="color:${d.accent}">Roll Number</label><p style="font-family:var(--mono);color:${txt}">${s.roll}</p></div>
+        <div class="ht-field"><label style="color:${d.accent}">Department</label><p style="color:${txt}">${s.dept}</p></div>
+        <div class="ht-field"><label style="color:${d.accent}">Year</label><p style="color:${txt}">${s.year}</p></div>
+        <div class="ht-field"><label style="color:${d.accent}">Exam Hall</label><p style="color:${txt}">${s.room_name||'—'}</p></div>
+        <div class="ht-field"><label style="color:${d.accent}">Seat Number</label><p class="ht-seat-big" style="color:${d.accent}">${s.seat_code||'—'}</p></div>
+        <div class="ht-field"><label style="color:${d.accent}">Exam Date</label><p style="color:${txt}">${s.exam_date?fmtDate(s.exam_date):'TBD'}</p></div>
+        <div class="ht-field"><label style="color:${d.accent}">Reporting Time</label><p style="color:${txt}">${s.exam_time?fmtTime12(s.exam_time)+' (30 min early)':'8:30 AM'}</p></div>
+      </div>
+      ${d.showWarning ? `<div class="ht-warning" style="border-color:${d.accent};color:${txt}">${d.warningText}</div>` : ''}
+    </div>
+    ${d.showBarcode ? `<div class="ht-barcode" style="background:${d.headerBg}"><div class="barcode-visual"></div><div class="barcode-num" style="color:rgba(255,255,255,.5)">2025-${s.dept}-${s.roll}</div></div>` : ''}
+  </div>`;
+}
+
+// Override original buildHTHTML to use design
+const _origBuildHTHTML = window.buildHTHTML;
+window.buildHTHTML = (s) => buildHTHTMLWithDesign(s, getHTDesign());
+
+// ────────────────────────────────────────────────
+// BOOT
+// ────────────────────────────────────────────────
+initDB().catch(e=>{
+  document.getElementById('boot-msg').textContent='DB Error: '+e.message;
+  document.getElementById('db-boot').querySelector('.boot-sub').textContent='Please refresh the page';
+});
+</script>
+</body>
+</html>
